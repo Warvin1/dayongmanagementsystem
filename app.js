@@ -8,6 +8,18 @@ const data = {
 };
 let currentProfile = null;
 let csrfToken = "";
+let installPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  const installButton = document.getElementById("install-app");
+  if (installButton) installButton.disabled = false;
+});
+
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+});
 
 function showMessage(message, type = "error") {
   let box = document.getElementById("app-message");
@@ -586,6 +598,22 @@ function attachContentActions() {
 }
 
 async function startApp() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("service-worker.js").catch(() => {});
+  }
+  const installButton = document.getElementById("install-app");
+  if (installButton) {
+    installButton.disabled = !installPrompt;
+    installButton.addEventListener("click", async () => {
+      if (!installPrompt) {
+        showMessage("Use the browser menu and choose Install App or Add to Home Screen.", "success");
+        return;
+      }
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+    });
+  }
   const session = await apiRequest("me");
   currentProfile = session.user;
   csrfToken = session.csrfToken;

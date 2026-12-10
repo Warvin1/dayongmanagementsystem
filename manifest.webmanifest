@@ -1,0 +1,18 @@
+{
+  "name": "Dayong Management System",
+  "short_name": "DMS",
+  "description": "Death management and community scheduling app",
+  "start_url": "./login.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

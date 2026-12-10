@@ -274,29 +274,3 @@ input::-webkit-calendar-picker-indicator {
 #app-message {
   margin: 14px 0;
 }
-
-@media (min-width: 641px) {
-  body {
-    min-height: 100vh;
-    background: #000;
-  }
-
-  body > * {
-    display: none !important;
-  }
-
-  body::before {
-    content: "DMS is available on phones only";
-    position: fixed;
-    inset: 0;
-    z-index: 999999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    background: #000;
-    color: #fff;
-    font: 600 20px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    text-align: center;
-  }
-}

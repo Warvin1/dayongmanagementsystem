@@ -1,3 +1,44 @@
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open("dms-v1").then((cache) => cache.addAll([
+      "./",
+      "./index.html",
+      "./login.html",
+      "./signup.html",
+      "./dashboard.html",
+      "./announcements.html",
+      "./calendar.html",
+      "./members.html",
+      "./notifications.html",
+      "./download.html",
+      "./app.css",
+      "./app.js",
+      "./supabase-config.js",
+      "./icon.svg"
+    ]))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(
+      keys.filter((key) => key !== "dms-v1").map((key) => caches.delete(key))
+    ))
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  event.respondWith(
+    fetch(event.request).catch(async () => {
+      const cached = await caches.match(event.request);
+      return cached || caches.match("./login.html");
+    })
+  );
+});
+
 self.addEventListener("push", (event) => {
   let payload = {};
   try {
