@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log In - DMS</title>
+  <link rel="stylesheet" href="app.css">
+  <style>
+    body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: #000; color: #fff; }
+    .auth-card { width: min(420px, 100%); border: 1px solid #94a3b8; border-radius: 10px; padding: 24px; background: #000; }
+    h1 { margin-bottom: 20px; text-align: center; }
+    label { display: block; margin: 12px 0 6px; }
+    input, button { width: 100%; padding: 11px 12px; border: 1px solid #94a3b8; border-radius: 6px; background: #000; color: #fff; }
+    button { margin-top: 18px; cursor: pointer; }
+    .message { margin-bottom: 12px; }
+    .auth-footer { margin-top: 16px; text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="auth-card">
+    <h1>Sign In to DMS</h1>
+    <div id="message" class="message" role="alert"></div>
+    <form id="login-form">
+      <label for="email">Email *</label>
+      <input id="email" name="email" type="email" required>
+      <label for="password">Password *</label>
+      <input id="password" name="password" type="password" required>
+      <button type="submit">Log In</button>
+    </form>
+    <div class="auth-footer">Don't have an account? <a href="signup.html">Sign Up</a></div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script>
+    document.getElementById("login-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const message = document.getElementById("message");
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        message.textContent = error.message;
+        return;
+      }
+      window.location.href = "dashboard.html";
+    });
+  </script>
+</body>
+</html>
