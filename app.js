@@ -44,6 +44,108 @@ function isAdmin() {
 }
 
 async function apiRequest(action, options = {}) {
+  if (window.supabaseClient) {
+    const supabase = window.supabaseClient;
+    const { data: sessionData } = await supabase.auth.getSession();
+    const session = sessionData?.session;
+    if (!session) {
+      window.location.replace("login.html");
+      throw new Error("Please log in again.");
+    }
+    const authHeaders = {
+      apikey: window.SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${session.access_token}`,
+      "Content-Type": "application/json"
+    };
+    const rest = async (path, method = "GET", body) => {
+      const response = await fetch(`${window.SUPABASE_URL}/rest/v1/${path}`, {
+        method,
+        headers: authHeaders,
+        body: body === undefined ? undefined : JSON.stringify(body)
+      });
+      if (!response.ok) {
+        let detail = "";
+        try {
+          detail = (await response.json()).message || "";
+        } catch {}
+        throw new Error(detail || "The Supabase request failed.");
+      }
+      if (method === "GET" || response.status !== 204) {
+        const text = await response.text();
+        return text ? JSON.parse(text) : null;
+      }
+      return null;
+    };
+
+    if (action === "me") {
+      const { data: authUser } = await supabase.auth.getUser();
+      let profile = null;
+      const users = await rest(`users?auth_id=eq.${encodeURIComponent(session.user.id)}&select=*`);
+      profile = users?.[0] || null;
+      if (!profile) {
+        profile = {
+          id: session.user.id,
+          name: authUser?.user?.user_metadata?.full_name || authUser?.user?.email || "Member",
+          email: authUser?.user?.email || "",
+          phone: authUser?.user?.user_metadata?.phone || "",
+          role: "Member",
+          disabled: false
+        };
+      } else {
+        profile = {
+          ...profile,
+          name: profile.full_name,
+          role: String(profile.role).toLowerCase() === "admin" ? "Admin" : "Member"
+        };
+      }
+      return { user: profile, csrfToken: "" };
+    }
+    if (action === "dashboard") {
+      const [users, deathNotices, schedules, notifications] = await Promise.all([
+        rest("users?select=id,full_name,email,phone,role,disabled"),
+        rest("death_records?select=id,deceased_name,date_of_death,location,cause_or_notes&order=date_of_death.desc"),
+        rest("schedules?select=id,title,event_type,event_date,event_time,location&order=event_date,event_time"),
+        rest(`notifications?select=id,title,message,is_read,created_at&user_id=eq.${encodeURIComponent(session.user.id)}&order=created_at.desc`)
+      ]);
+      return {
+        users: (users || []).map((item) => ({ id: String(item.id), name: item.full_name, email: item.email, phone: item.phone, role: String(item.role).toLowerCase() === "admin" ? "Admin" : "Member", disabled: item.disabled })),
+        deathNotices: (deathNotices || []).map((item) => ({ id: String(item.id), name: item.deceased_name, date: item.date_of_death, location: item.location, note: item.cause_or_notes })),
+        schedules: (schedules || []).map((item) => ({ id: String(item.id), title: item.title, type: item.event_type, date: item.event_date, time: item.event_time, location: item.location })),
+        notifications: (notifications || []).map((item) => ({ id: String(item.id), title: item.title, message: item.message, read: item.is_read, createdAt: item.created_at }))
+      };
+    }
+    if (action === "announcements") {
+      const [deathNotices, announcements] = await Promise.all([
+        rest("death_records?select=id,deceased_name,date_of_death,location,cause_or_notes&order=date_of_death.desc"),
+        rest("announcements?select=id,title,message,created_at&order=created_at.desc")
+      ]);
+      return {
+        deathNotices: (deathNotices || []).map((item) => ({ id: String(item.id), name: item.deceased_name, date: item.date_of_death, location: item.location, note: item.cause_or_notes })),
+        announcements: (announcements || []).map((item) => ({ id: String(item.id), title: item.title, message: item.message, createdAt: item.created_at }))
+      };
+    }
+    if (action === "calendar") {
+      const schedules = await rest("schedules?select=id,title,event_type,event_date,event_time,location&order=event_date,event_time");
+      return { schedules: (schedules || []).map((item) => ({ id: String(item.id), title: item.title, type: item.event_type, date: item.event_date, time: item.event_time, location: item.location })) };
+    }
+    if (action === "members") {
+      const users = await rest("users?select=id,full_name,email,phone,role,disabled");
+      return { users: (users || []).map((item) => ({ id: String(item.id), name: item.full_name, email: item.email, phone: item.phone, role: String(item.role).toLowerCase() === "admin" ? "Admin" : "Member", disabled: item.disabled })) };
+    }
+    if (action === "notifications") {
+      const users = await rest(`users?auth_id=eq.${encodeURIComponent(session.user.id)}&select=id`);
+      const userId = users?.[0]?.id;
+      const notifications = userId ? await rest(`notifications?select=id,title,message,is_read,created_at&user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc`) : [];
+      return { notifications: (notifications || []).map((item) => ({ id: String(item.id), title: item.title, message: item.message, read: item.is_read, createdAt: item.created_at })) };
+    }
+    if (action === "push-config") return { enabled: false, publicKey: "" };
+    if (action === "mark-notifications-read") {
+      const users = await rest(`users?auth_id=eq.${encodeURIComponent(session.user.id)}&select=id`);
+      if (users?.[0]?.id) await rest(`notifications?user_id=eq.${encodeURIComponent(users[0].id)}`, "PATCH", { is_read: true });
+      return { message: "Notifications marked as read." };
+    }
+    throw new Error("This public page action is not available yet.");
+  }
   const method = options.method || "GET";
   const headers = {};
   const request = { method, credentials: "same-origin", headers };
@@ -156,8 +258,11 @@ function addLogoutButton() {
   logout.type = "button";
   logout.textContent = "Log Out";
   logout.className = "logout-button";
-  logout.addEventListener("click", () => {
-    window.location.href = "logout.php";
+  logout.addEventListener("click", async () => {
+    if (window.supabaseClient) {
+      await window.supabaseClient.auth.signOut();
+    }
+    window.location.href = "login.html";
   });
   let actions = rolePill.parentElement?.querySelector(":scope > .header-actions");
   if (!actions) {
