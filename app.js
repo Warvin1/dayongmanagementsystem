@@ -1,0 +1,503 @@
+const page = window.location.pathname.split("/").pop() || "dashboard.html";
+const data = {
+  users: [],
+  deathNotices: [],
+  announcements: [],
+  schedules: [],
+  notifications: []
+};
+let currentProfile = null;
+let csrfToken = "";
+
+function showMessage(message, type = "error") {
+  let box = document.getElementById("app-message");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "app-message";
+    const main = document.querySelector("main");
+    const header = document.querySelector(".header");
+    (main || header || document.body).prepend(box);
+  }
+  box.className = type === "error" ? "alert-error" : "alert-success";
+  box.textContent = message;
+  box.hidden = false;
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
+function formatDate(value) {
+  if (!value) return "";
+  const date = new Date(String(value).replace(" ", "T"));
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+}
+
+function isAdmin() {
+  return currentProfile?.role === "Admin";
+}
+
+async function apiRequest(action, options = {}) {
+  const method = options.method || "GET";
+  const headers = {};
+  const request = { method, credentials: "same-origin", headers };
+  if (method === "POST") {
+    headers["Content-Type"] = "application/json";
+    headers["X-CSRF-Token"] = csrfToken;
+    request.body = JSON.stringify(options.body || {});
+  }
+
+  const response = await fetch(`api.php?action=${encodeURIComponent(action)}`, request);
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("The server returned an invalid response.");
+  }
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      window.location.replace("login.php");
+    }
+    throw new Error(result.error || "The request could not be completed.");
+  }
+  return result;
+}
+
+function vapidKeyBytes(encodedKey) {
+  const padding = "=".repeat((4 - encodedKey.length % 4) % 4);
+  const base64 = (encodedKey + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  return Uint8Array.from(raw, (character) => character.charCodeAt(0));
+}
+
+async function configurePushButton() {
+  const header = document.querySelector(".header");
+  if (!header) return;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "push-toggle";
+  button.textContent = "Phone alerts need setup";
+  button.disabled = true;
+  const actions = header.querySelector(".header-actions");
+  (actions || header).append(button);
+
+  try {
+    const config = await apiRequest("push-config");
+    if (!config.enabled) {
+      button.title = "Phone push requires a public HTTPS address and generated VAPID keys.";
+      return;
+    }
+    if (!window.isSecureContext || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      button.title = "This browser does not support secure Web Push.";
+      return;
+    }
+
+    const registration = await navigator.serviceWorker.register("service-worker.js");
+    await navigator.serviceWorker.ready;
+    let subscription = await registration.pushManager.getSubscription();
+
+    const updateButton = () => {
+      button.disabled = false;
+      button.textContent = subscription ? "Disable Phone Alerts" : "Enable Phone Alerts";
+    };
+    updateButton();
+
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        subscription = await registration.pushManager.getSubscription();
+        if (subscription) {
+          await apiRequest("remove-push-subscription", {
+            method: "POST",
+            body: { endpoint: subscription.endpoint }
+          });
+          await subscription.unsubscribe();
+          subscription = null;
+        } else {
+          const permission = await Notification.requestPermission();
+          if (permission !== "granted") {
+            throw new Error("Allow notifications in your browser settings to receive phone alerts.");
+          }
+          subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: vapidKeyBytes(config.publicKey)
+          });
+          await apiRequest("save-push-subscription", {
+            method: "POST",
+            body: subscription.toJSON()
+          });
+        }
+        showMessage(subscription ? "Phone alerts enabled." : "Phone alerts disabled.", "success");
+      } catch (error) {
+        showMessage(error.message || "Could not update phone notification settings.");
+      } finally {
+        updateButton();
+      }
+    });
+  } catch (error) {
+    button.title = error.message || "Phone notifications are unavailable.";
+  }
+}
+
+function addLogoutButton() {
+  const rolePill = document.querySelector(".role-pill");
+  if (!rolePill || !currentProfile) return;
+  rolePill.textContent = `${currentProfile.name || currentProfile.email} (${currentProfile.role})`;
+
+  const logout = document.createElement("button");
+  logout.type = "button";
+  logout.textContent = "Log Out";
+  logout.className = "logout-button";
+  logout.addEventListener("click", () => {
+    window.location.href = "logout.php";
+  });
+  let actions = rolePill.parentElement?.querySelector(":scope > .header-actions");
+  if (!actions) {
+    actions = document.createElement("div");
+    actions.className = "header-actions";
+    rolePill.replaceWith(actions);
+    actions.append(rolePill);
+  }
+  actions.append(logout);
+}
+
+async function loadPageData() {
+  let result;
+  if (page === "dashboard.html") {
+    result = await apiRequest("dashboard");
+  } else if (page === "announcements.html") {
+    result = await apiRequest("announcements");
+  } else if (page === "calendar.html") {
+    result = await apiRequest("calendar");
+  } else if (page === "members.html") {
+    result = await apiRequest("members");
+  } else if (page === "notifications.html") {
+    result = await apiRequest("notifications");
+  } else {
+    return;
+  }
+  Object.assign(data, result);
+}
+
+function renderAnnouncementFeed() {
+  const main = document.querySelector("main");
+  if (!main) return;
+  let feed = document.getElementById("announcement-feed");
+  if (!feed) {
+    feed = document.createElement("section");
+    feed.className = "section";
+    feed.id = "announcement-feed";
+    main.append(feed);
+  }
+
+  const notices = [...data.deathNotices].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const announcements = [...data.announcements].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  let cards = "";
+
+  for (const notice of notices) {
+    cards += `<article class="content-card">
+      <div class="content-card-heading"><strong>Death Notice: ${escapeHtml(notice.name)}</strong><span>${escapeHtml(notice.date)}</span></div>
+      <p>Location: ${escapeHtml(notice.location || "TBA")}</p>
+      <p>${escapeHtml(notice.note || "")}</p>`;
+    if (isAdmin()) {
+      cards += `<form class="content-edit-form" data-action="update-death" data-id="${escapeHtml(notice.id)}">
+        <label>Name <input name="name" value="${escapeHtml(notice.name)}" required maxlength="150"></label>
+        <label>Date <input type="date" name="date" value="${escapeHtml(notice.date)}" required></label>
+        <label>Location <input name="location" value="${escapeHtml(notice.location || "")}" maxlength="255"></label>
+        <label>Details <textarea name="note" maxlength="10000">${escapeHtml(notice.note || "")}</textarea></label>
+        <button class="btn-primary" type="submit">Save Changes</button>
+        <button class="btn-delete" type="button" data-delete="delete-death" data-id="${escapeHtml(notice.id)}">Delete Notice</button>
+      </form>`;
+    }
+    cards += "</article>";
+  }
+
+  for (const announcement of announcements) {
+    cards += `<article class="content-card">
+      <div class="content-card-heading"><strong>${escapeHtml(announcement.title)}</strong><span>${escapeHtml(formatDate(announcement.createdAt))}</span></div>
+      <p>${escapeHtml(announcement.message)}</p>`;
+    if (isAdmin()) {
+      cards += `<form class="content-edit-form" data-action="update-announcement" data-id="${escapeHtml(announcement.id)}">
+        <label>Title <input name="title" value="${escapeHtml(announcement.title)}" required maxlength="255"></label>
+        <label>Message <textarea name="message" required maxlength="10000">${escapeHtml(announcement.message)}</textarea></label>
+        <button class="btn-primary" type="submit">Save Changes</button>
+        <button class="btn-delete" type="button" data-delete="delete-announcement" data-id="${escapeHtml(announcement.id)}">Delete Announcement</button>
+      </form>`;
+    }
+    cards += "</article>";
+  }
+
+  feed.innerHTML = `<h2>Posted Death Notices &amp; Announcements</h2>${cards || '<p class="empty-state">No notices or announcements yet.</p>'}`;
+  document.querySelectorAll("#death-form, #announcement-form").forEach((form) => {
+    const section = form.closest(".section");
+    if (section) section.hidden = !isAdmin();
+  });
+}
+
+function renderDashboard() {
+  const activeUsers = data.users.filter((item) => !item.disabled);
+  const counts = [
+    activeUsers.length,
+    data.deathNotices.length,
+    data.schedules.length,
+    data.notifications.filter((item) => !item.read).length
+  ];
+  document.querySelectorAll(".metric-number").forEach((element, index) => {
+    if (counts[index] !== undefined) element.textContent = String(counts[index]);
+  });
+
+  const sections = document.querySelectorAll("main .section");
+  const noticesSection = sections[0];
+  const schedulesSection = sections[1];
+  if (noticesSection) {
+    noticesSection.querySelectorAll(".entry").forEach((entry) => entry.remove());
+    for (const notice of data.deathNotices) {
+      noticesSection.insertAdjacentHTML("beforeend", `<div class="entry">
+        <div class="entry-row"><span class="entry-name">${escapeHtml(notice.name)}</span><span class="entry-meta-right">${escapeHtml(notice.date)}</span></div>
+        <div class="entry-sub">Location: ${escapeHtml(notice.location || "TBA")}</div>
+        <div class="entry-body">${escapeHtml(notice.note || "")}</div>
+      </div>`);
+    }
+  }
+  if (schedulesSection) {
+    schedulesSection.querySelectorAll(".entry").forEach((entry) => entry.remove());
+    for (const schedule of data.schedules) {
+      schedulesSection.insertAdjacentHTML("beforeend", `<div class="entry">
+        <div class="entry-row"><span class="entry-name">${escapeHtml(schedule.title)}</span><span class="entry-meta-right">${escapeHtml(schedule.type)}</span></div>
+        <div class="entry-sub">${escapeHtml(schedule.date)} at ${escapeHtml(schedule.time)} &middot; ${escapeHtml(schedule.location)}</div>
+      </div>`);
+    }
+  }
+  const reportButton = document.querySelector(".btn-report");
+  if (reportButton) {
+    reportButton.onclick = () => { window.location.href = "announcements.html"; };
+  }
+}
+
+function renderCalendar() {
+  const params = new URLSearchParams(window.location.search);
+  const now = new Date();
+  const year = Number(params.get("year")) || now.getFullYear();
+  const month = Math.min(12, Math.max(1, Number(params.get("month")) || now.getMonth() + 1));
+  const previous = new Date(year, month - 2, 1);
+  const next = new Date(year, month, 1);
+  const nav = document.querySelector(".calendar-nav");
+  const title = document.querySelector(".month-title");
+  const grid = document.querySelector(".calendar-grid");
+  const section = document.querySelector(".schedules-section");
+  if (!nav || !title || !grid || !section) return;
+
+  title.textContent = new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const monthHref = (date) => `calendar.html?year=${date.getFullYear()}&month=${date.getMonth() + 1}`;
+  nav.querySelectorAll(".btn-month")[0].href = monthHref(previous);
+  nav.querySelectorAll(".btn-month")[1].href = monthHref(next);
+
+  const firstDay = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  let gridHtml = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+    .map((day) => `<div class="day-header">${day}</div>`).join("");
+  gridHtml += '<div class="day-cell"></div>'.repeat(firstDay);
+  for (let day = 1; day <= daysInMonth; day++) {
+    const isoDate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const events = data.schedules.filter((schedule) => schedule.date === isoDate)
+      .map((schedule) => `<div class="event-pill ${schedule.type === "Burial" ? "event-burial" : "event-wake"}">${escapeHtml(schedule.title)}</div>`)
+      .join("");
+    gridHtml += `<div class="day-cell"><span class="day-number">${day}</span>${events}</div>`;
+  }
+  const trailingCells = (7 - ((firstDay + daysInMonth) % 7)) % 7;
+  gridHtml += '<div class="day-cell"></div>'.repeat(trailingCells);
+  grid.innerHTML = gridHtml;
+
+  const formHtml = isAdmin() ? `<form id="schedule-form" class="content-edit-form">
+    <label>Event title <input name="title" required maxlength="255"></label>
+    <label>Type <select name="type"><option>Wake</option><option>Burial</option></select></label>
+    <label>Date <input type="date" name="date" required></label>
+    <label>Time <input type="time" name="time" value="18:00"></label>
+    <label>Location <input name="location" placeholder="Location" maxlength="255"></label>
+    <button class="btn-primary" type="submit">Add Schedule</button>
+  </form>` : "";
+  const monthSchedules = data.schedules.filter((schedule) => String(schedule.date || "").startsWith(`${year}-${String(month).padStart(2, "0")}-`));
+  const rows = monthSchedules.map((schedule) => `<article class="content-card">
+    <strong>${escapeHtml(schedule.title)}</strong>
+    <p>${escapeHtml(schedule.type)} · ${escapeHtml(schedule.date)} at ${escapeHtml(schedule.time)} · ${escapeHtml(schedule.location)}</p>
+    ${isAdmin() ? `<form class="content-edit-form" data-action="update-schedule" data-id="${escapeHtml(schedule.id)}">
+      <label>Title <input name="title" value="${escapeHtml(schedule.title)}" required maxlength="255"></label>
+      <label>Type <select name="type"><option ${schedule.type === "Wake" ? "selected" : ""}>Wake</option><option ${schedule.type === "Burial" ? "selected" : ""}>Burial</option></select></label>
+      <label>Date <input type="date" name="date" value="${escapeHtml(schedule.date)}" required></label>
+      <label>Time <input type="time" name="time" value="${escapeHtml(schedule.time)}"></label>
+      <label>Location <input name="location" value="${escapeHtml(schedule.location)}" maxlength="255"></label>
+      <button class="btn-primary" type="submit">Save</button>
+      <button class="btn-delete" type="button" data-delete="delete-schedule" data-id="${escapeHtml(schedule.id)}">Delete</button>
+    </form>` : ""}
+  </article>`).join("");
+  section.innerHTML = `<h2>Schedules in ${escapeHtml(title.textContent)}</h2>${formHtml}${rows || '<p class="empty-state">No schedules for this month.</p>'}`;
+}
+
+function renderMembers() {
+  const list = document.querySelector(".member-list");
+  const heading = document.querySelector(".members-section h2");
+  if (!list || !heading) return;
+  const members = data.users.filter((member) => !member.disabled)
+    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+  heading.textContent = `Registered Members (${members.length})`;
+  list.innerHTML = members.map((member) => `<div class="member-item content-card">
+    <div class="member-info">
+      <div class="member-top"><span class="member-name">${escapeHtml(member.name || "")}</span><span class="member-badge">${escapeHtml(member.role || "Member")}</span></div>
+      ${isAdmin() ? `<div class="member-contact">${escapeHtml(member.email || "")}${member.email && member.phone ? " · " : ""}${escapeHtml(member.phone || "")}</div>
+        <div class="member-actions">
+          ${member.phone ? `<a href="tel:${escapeHtml(member.phone)}" class="action-btn">Call</a><a href="sms:${escapeHtml(member.phone)}" class="action-btn">SMS</a>` : ""}
+          ${member.email ? `<a href="mailto:${escapeHtml(member.email)}" class="action-btn">Email</a>` : ""}
+        </div>` : ""}
+      ${isAdmin() && member.role === "Member" ? `<form class="content-edit-form" data-action="update-member" data-id="${escapeHtml(member.id)}">
+        <label>Name <input name="name" value="${escapeHtml(member.name || "")}" required maxlength="150"></label>
+        <label>Email <input type="email" name="email" value="${escapeHtml(member.email || "")}" required maxlength="255"></label>
+        <label>Phone <input name="phone" value="${escapeHtml(member.phone || "")}" maxlength="50"></label>
+        <button class="btn-primary" type="submit">Save</button>
+        <button class="btn-delete" type="button" data-delete="deactivate-member" data-id="${escapeHtml(member.id)}">Delete Member</button>
+      </form>` : ""}
+    </div>
+  </div>`).join("") || '<p class="empty-state">No registered members yet.</p>';
+}
+
+function renderNotifications() {
+  const card = document.querySelector(".notifications-card");
+  if (!card) return;
+  const notifications = [...data.notifications].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const control = isAdmin() ? '<button id="mark-all-read" type="button" class="btn-mark-read">Mark All Read</button>' : "";
+  const items = notifications.map((notification) => `<article class="content-card">
+    <div class="content-card-heading"><strong>${escapeHtml(notification.title)}${notification.read ? "" : " · New"}</strong><span>${escapeHtml(formatDate(notification.createdAt))}</span></div>
+    <p>${escapeHtml(notification.message)}</p>
+  </article>`).join("");
+  card.innerHTML = `<div class="card-header"><h2>Your Alerts &amp; Death Notices</h2>${control}</div>${items || '<p class="empty-state">You have no notifications yet.</p>'}`;
+  document.getElementById("mark-all-read")?.addEventListener("click", async () => {
+    try {
+      await apiRequest("mark-notifications-read", { method: "POST" });
+      showMessage("Notifications marked as read.", "success");
+      await reloadPageData();
+    } catch (error) {
+      showMessage(error.message || "Unable to mark notifications as read.");
+    }
+  });
+}
+
+function renderCurrentPage() {
+  if (page === "dashboard.html") renderDashboard();
+  if (page === "announcements.html") renderAnnouncementFeed();
+  if (page === "calendar.html") renderCalendar();
+  if (page === "members.html") renderMembers();
+  if (page === "notifications.html") renderNotifications();
+}
+
+async function reloadPageData() {
+  await loadPageData();
+  renderCurrentPage();
+}
+
+function formValues(form) {
+  return Object.fromEntries(new FormData(form).entries());
+}
+
+function attachContentActions() {
+  document.getElementById("death-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!isAdmin()) {
+      showMessage("Only an Admin can post death notices.");
+      return;
+    }
+    try {
+      const form = event.currentTarget;
+      await apiRequest("create-death", { method: "POST", body: formValues(form) });
+      form.reset();
+      showMessage("Death notice posted and members notified.", "success");
+      await reloadPageData();
+    } catch (error) {
+      showMessage(error.message || "Could not post the death notice.");
+    }
+  });
+
+  document.getElementById("announcement-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!isAdmin()) {
+      showMessage("Only an Admin can post announcements.");
+      return;
+    }
+    try {
+      const form = event.currentTarget;
+      await apiRequest("create-announcement", { method: "POST", body: formValues(form) });
+      form.reset();
+      showMessage("Announcement posted and members notified.", "success");
+      await reloadPageData();
+    } catch (error) {
+      showMessage(error.message || "Could not post the announcement.");
+    }
+  });
+
+  document.addEventListener("submit", async (event) => {
+    const form = event.target.closest("form.content-edit-form");
+    if (!form) return;
+    event.preventDefault();
+    if (!isAdmin()) {
+      showMessage("Only an Admin can change DMS content.");
+      return;
+    }
+    try {
+      const action = form.id === "schedule-form" ? "create-schedule" : form.dataset.action;
+      await apiRequest(action, { method: "POST", body: formValues(form) });
+      if (form.id === "schedule-form") form.reset();
+      showMessage("Changes saved.", "success");
+      await reloadPageData();
+    } catch (error) {
+      showMessage(error.message || "Could not save your changes.");
+    }
+  });
+
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest("button[data-delete]");
+    if (!button) return;
+    if (!isAdmin()) {
+      showMessage("Only an Admin can delete DMS content.");
+      return;
+    }
+    if (!window.confirm("Delete this item? This cannot be undone.")) return;
+    try {
+      await apiRequest(button.dataset.delete, {
+        method: "POST",
+        body: { id: button.dataset.id }
+      });
+      showMessage("Item deleted.", "success");
+      await reloadPageData();
+    } catch (error) {
+      showMessage(error.message || "Could not delete the item.");
+    }
+  });
+}
+
+async function startApp() {
+  const session = await apiRequest("me");
+  currentProfile = session.user;
+  csrfToken = session.csrfToken;
+  addLogoutButton();
+  await configurePushButton();
+  attachContentActions();
+  await reloadPageData();
+  window.setInterval(async () => {
+    if (document.visibilityState !== "visible" || document.activeElement?.closest("form")) return;
+    try {
+      await reloadPageData();
+    } catch (error) {
+      showMessage(error.message || "Could not refresh DMS updates.");
+    }
+  }, 60000);
+}
+
+startApp().catch((error) => {
+  showMessage(error.message || "Could not load the DMS.");
+});
