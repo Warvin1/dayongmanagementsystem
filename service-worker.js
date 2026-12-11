@@ -1,6 +1,6 @@
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open("dms-v7").then((cache) => cache.addAll([
+    caches.open("dms-v8").then((cache) => cache.addAll([
       "./",
       "./index.html",
       "./login.html",
@@ -14,7 +14,9 @@ self.addEventListener("install", (event) => {
       "./app.css",
       "./app.js",
       "./supabase-config.js",
-      "./icon.svg"
+      "./icon.svg",
+      "./icon-192.png",
+      "./icon-512.png"
     ]))
   );
   self.skipWaiting();
@@ -23,7 +25,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.filter((key) => key !== "dms-v7").map((key) => caches.delete(key))
+      keys.filter((key) => key !== "dms-v8").map((key) => caches.delete(key))
     ))
   );
   self.clients.claim();
