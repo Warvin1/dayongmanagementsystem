@@ -297,6 +297,10 @@
       installPrompt = event;
     });
     installButton.addEventListener("click", async () => {
+      if (/Android/i.test(navigator.userAgent)) {
+        window.location.href = "Dayong-DMS.apk";
+        return;
+      }
       if (!installPrompt) {
         alert("Use the browser menu and choose Install App or Add to Home Screen.");
         return;

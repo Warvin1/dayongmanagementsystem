@@ -1,0 +1,10 @@
+#Fri Dec 11 14:47:16 GMT+08:00 2026
+base.0=C\:\\Users\\Player\\OneDrive\\Desktop\\Dayong Apk\\android\\app\\build\\intermediates\\dex\\debug\\mergeExtDexDebug\\classes.dex
+base.1=C\:\\Users\\Player\\OneDrive\\Desktop\\Dayong Apk\\android\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\0\\classes.dex
+base.2=C\:\\Users\\Player\\OneDrive\\Desktop\\Dayong Apk\\android\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\3\\classes.dex
+path.0=classes.dex
+path.1=0/classes.dex
+path.2=3/classes.dex
+renamed.0=classes.dex
+renamed.1=classes2.dex
+renamed.2=classes3.dex
