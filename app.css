@@ -279,3 +279,154 @@ input::-webkit-calendar-picker-indicator {
 #app-message {
   margin: 14px 0;
 }
+
+html {
+  scroll-behavior: smooth;
+}
+
+.main {
+  animation: page-enter 220ms ease-out;
+}
+
+.sidebar,
+.header,
+.section,
+.calendar-grid,
+.schedules-section,
+.notifications-card,
+.members-section,
+.download-wrapper,
+.content-card {
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.content-card,
+.member-item,
+.schedule-row,
+.day-cell {
+  animation: item-enter 260ms ease-out both;
+}
+
+.nav-link,
+.action-btn,
+.btn-primary,
+.btn-pink,
+.btn-download,
+.btn-mark-read,
+.btn-delete,
+.logout-button,
+.push-toggle,
+button,
+a,
+input,
+select,
+textarea {
+  transition:
+    transform 150ms ease,
+    opacity 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.nav-link:active,
+.action-btn:active,
+.btn-primary:active,
+.btn-pink:active,
+.btn-download:active,
+.btn-mark-read:active,
+.btn-delete:active,
+.logout-button:active,
+.push-toggle:active,
+button:active {
+  transform: scale(0.97);
+}
+
+.nav-link:hover,
+.action-btn:hover,
+.btn-primary:hover,
+.btn-pink:hover,
+.btn-download:hover,
+.btn-mark-read:hover,
+.btn-delete:hover,
+.logout-button:hover,
+.push-toggle:hover {
+  transform: translateY(-1px);
+  border-color: #fff;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes item-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .main,
+  .content-card,
+  .member-item,
+  .schedule-row,
+  .day-cell {
+    animation: none;
+  }
+
+  .sidebar,
+  .header,
+  .section,
+  .calendar-grid,
+  .schedules-section,
+  .notifications-card,
+  .members-section,
+  .download-wrapper,
+  .content-card,
+  .nav-link,
+  .action-btn,
+  .btn-primary,
+  .btn-pink,
+  .btn-download,
+  .btn-mark-read,
+  .btn-delete,
+  .logout-button,
+  .push-toggle,
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition: none;
+  }
+}

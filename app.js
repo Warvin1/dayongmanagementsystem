@@ -341,30 +341,7 @@ async function apiRequest(action, options = {}) {
     }
     throw new Error("This public page action is not available yet.");
   }
-  const method = options.method || "GET";
-  const headers = {};
-  const request = { method, credentials: "same-origin", headers };
-  if (method === "POST") {
-    headers["Content-Type"] = "application/json";
-    headers["X-CSRF-Token"] = csrfToken;
-    request.body = JSON.stringify(options.body || {});
-  }
-
-  const response = await fetch(`api.php?action=${encodeURIComponent(action)}`, request);
-  let result;
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error("The server returned an invalid response.");
-  }
-
-  if (!response.ok) {
-    if (response.status === 401) {
-      window.location.replace("login.php");
-    }
-    throw new Error(result.error || "The request could not be completed.");
-  }
-  return result;
+  throw new Error("Supabase is not configured. Refresh the page and try again.");
 }
 
 function vapidKeyBytes(encodedKey) {
