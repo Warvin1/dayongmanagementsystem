@@ -9,6 +9,50 @@ const data = {
 let currentProfile = null;
 let csrfToken = "";
 let installPrompt = null;
+let notificationChannel = null;
+
+const alertTones = {
+  default: "DMS Bell",
+  church: "Church Bell",
+  chime: "Soft Chime",
+  alarm: "Alert Alarm",
+  none: "Silent"
+};
+
+function selectedAlertTone() {
+  const tone = localStorage.getItem("dms-alert-tone") || "default";
+  return alertTones[tone] ? tone : "default";
+}
+
+function playAlertTone(preference = selectedAlertTone()) {
+  if (preference === "none") return;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+
+  const context = new AudioContextClass();
+  const now = context.currentTime;
+  const patterns = {
+    default: [[880, 0, 0.18], [660, 0.22, 0.18]],
+    church: [[523, 0, 0.42], [659, 0.18, 0.42], [784, 0.36, 0.55]],
+    chime: [[988, 0, 0.12], [1318, 0.13, 0.12], [1568, 0.26, 0.2]],
+    alarm: [[880, 0, 0.12], [880, 0.18, 0.12], [880, 0.36, 0.12], [660, 0.54, 0.2]]
+  };
+
+  for (const [frequency, offset, duration] of patterns[preference] || patterns.default) {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = preference === "alarm" ? "square" : "sine";
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, now + offset);
+    gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + duration);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(now + offset);
+    oscillator.stop(now + offset + duration + 0.02);
+  }
+  window.setTimeout(() => context.close(), 1200);
+}
 
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
@@ -102,6 +146,20 @@ async function apiRequest(action, options = {}) {
         if (value.length > maxLength) throw new Error(`${key.replaceAll("_", " ")} is too long.`);
         return value;
     };
+    const addNotificationsForAllUsers = async (title, message, relatedType, relatedId) => {
+      const users = await rest("users?select=id&disabled=eq.false");
+      const notifications = (users || []).map((user) => ({
+        user_id: Number(user.id),
+        title,
+        message,
+        related_type: relatedType,
+        related_id: relatedId,
+        is_read: false
+      }));
+      if (notifications.length) {
+        await rest("notifications", "POST", notifications);
+      }
+    };
 
     if (action === "me") {
       const { data: authUser } = await supabase.auth.getUser();
@@ -177,11 +235,12 @@ async function apiRequest(action, options = {}) {
       requireAdmin();
       const title = textField(options.body, "title", 255);
       const message = textField(options.body, "message", 10000);
-      await rest("announcements", "POST", {
+      const created = await rest("announcements", "POST", {
         title,
         message,
         created_by: currentProfile.id ? Number(currentProfile.id) : null
       });
+      await addNotificationsForAllUsers(`New announcement: ${title}`, message, "announcement", created?.[0]?.id);
       return { message: "Announcement posted." };
     }
     if (action === "create-death") {
@@ -190,13 +249,14 @@ async function apiRequest(action, options = {}) {
       const date = textField(options.body, "date", 10);
       const location = String(options.body?.location ?? "").trim().slice(0, 255) || "TBA";
       const note = String(options.body?.note ?? "").trim().slice(0, 10000);
-      await rest("death_records", "POST", {
+      const created = await rest("death_records", "POST", {
         deceased_name: name,
         date_of_death: date,
         location,
         cause_or_notes: note,
         created_by: currentProfile.id ? Number(currentProfile.id) : null
       });
+      await addNotificationsForAllUsers(`New death notice: ${name}`, location === "TBA" ? note : `Location: ${location}. ${note}`, "death_notice", created?.[0]?.id);
       return { message: "Death notice posted." };
     }
     if (action === "update-announcement") {
@@ -224,7 +284,7 @@ async function apiRequest(action, options = {}) {
       const title = textField(options.body, "title", 255);
       const type = textField(options.body, "type", 50);
       if (!["Wake", "Burial"].includes(type)) throw new Error("Schedule type must be Wake or Burial.");
-      await rest("schedules", "POST", {
+      const created = await rest("schedules", "POST", {
         title,
         event_type: type,
         event_date: textField(options.body, "date", 10),
@@ -233,6 +293,12 @@ async function apiRequest(action, options = {}) {
         notes: String(options.body?.notes ?? "").trim().slice(0, 10000),
         created_by: currentProfile.id ? Number(currentProfile.id) : null
       });
+      await addNotificationsForAllUsers(
+        `New ${type.toLowerCase()}: ${title}`,
+        `${textField(options.body, "date", 10)} at ${String(options.body?.time ?? "").trim().slice(0, 10) || "18:00"} · ${String(options.body?.location ?? "").trim().slice(0, 255) || "TBA"}`,
+        "schedule",
+        created?.[0]?.id
+      );
       return { message: "Schedule created." };
     }
     if (action === "update-schedule") {
@@ -315,67 +381,69 @@ async function configurePushButton() {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "push-toggle";
-  button.textContent = "Phone alerts need setup";
-  button.disabled = true;
+  button.textContent = localStorage.getItem("dms-alert-enabled") === "true"
+    ? "Disable Phone Alerts"
+    : "Enable Phone Alerts";
   const actions = header.querySelector(".header-actions");
   (actions || header).append(button);
+  button.disabled = !("Notification" in window) && !("serviceWorker" in navigator);
 
-  try {
-    const config = await apiRequest("push-config");
-    if (!config.enabled) {
-      button.title = "Phone push requires a public HTTPS address and generated VAPID keys.";
+  button.addEventListener("click", async () => {
+    const currentlyEnabled = localStorage.getItem("dms-alert-enabled") === "true";
+    if (currentlyEnabled) {
+      localStorage.setItem("dms-alert-enabled", "false");
+      button.textContent = "Enable Phone Alerts";
+      showMessage("Phone alerts disabled.", "success");
       return;
     }
-    if (!window.isSecureContext || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-      button.title = "This browser does not support secure Web Push.";
-      return;
-    }
 
-    const registration = await navigator.serviceWorker.register("service-worker.js");
-    await navigator.serviceWorker.ready;
-    let subscription = await registration.pushManager.getSubscription();
-
-    const updateButton = () => {
-      button.disabled = false;
-      button.textContent = subscription ? "Disable Phone Alerts" : "Enable Phone Alerts";
-    };
-    updateButton();
-
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      try {
-        subscription = await registration.pushManager.getSubscription();
-        if (subscription) {
-          await apiRequest("remove-push-subscription", {
-            method: "POST",
-            body: { endpoint: subscription.endpoint }
-          });
-          await subscription.unsubscribe();
-          subscription = null;
-        } else {
-          const permission = await Notification.requestPermission();
-          if (permission !== "granted") {
-            throw new Error("Allow notifications in your browser settings to receive phone alerts.");
-          }
-          subscription = await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: vapidKeyBytes(config.publicKey)
-          });
-          await apiRequest("save-push-subscription", {
-            method: "POST",
-            body: subscription.toJSON()
-          });
-        }
-        showMessage(subscription ? "Phone alerts enabled." : "Phone alerts disabled.", "success");
-      } catch (error) {
-        showMessage(error.message || "Could not update phone notification settings.");
-      } finally {
-        updateButton();
+    if ("Notification" in window) {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        showMessage("Allow notifications in your browser or phone settings.");
+        return;
       }
-    });
-  } catch (error) {
-    button.title = error.message || "Phone notifications are unavailable.";
+    }
+    if ("serviceWorker" in navigator) {
+      await navigator.serviceWorker.register("service-worker.js");
+    }
+    localStorage.setItem("dms-alert-enabled", "true");
+    button.textContent = "Disable Phone Alerts";
+    playAlertTone();
+    showMessage("Phone alerts enabled.", "success");
+  });
+}
+
+function setupRealtimeAlerts() {
+  if (!window.supabaseClient || !currentProfile?.id) return;
+  if (notificationChannel) {
+    window.supabaseClient.removeChannel(notificationChannel);
   }
+
+  notificationChannel = window.supabaseClient
+    .channel(`dms-notifications-${currentProfile.id}`)
+    .on("postgres_changes", {
+      event: "INSERT",
+      schema: "public",
+      table: "notifications",
+      filter: `user_id=eq.${currentProfile.id}`
+    }, (payload) => {
+      if (localStorage.getItem("dms-alert-enabled") !== "true") return;
+      const notification = payload.new;
+      if (!notification) return;
+      playAlertTone();
+      showMessage(`${notification.title}: ${notification.message}`, "success");
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(notification.title, {
+          body: notification.message,
+          icon: "icon-192.png",
+          tag: `dms-notification-${notification.id}`
+        });
+      }
+      if (typeof reloadPageData === "function") reloadPageData();
+    })
+    .subscribe();
 }
 
 function addLogoutButton() {
@@ -605,12 +673,22 @@ function renderNotifications() {
   const card = document.querySelector(".notifications-card");
   if (!card) return;
   const notifications = [...data.notifications].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-  const control = isAdmin() ? '<button id="mark-all-read" type="button" class="btn-mark-read">Mark All Read</button>' : "";
+  const controls = `${isAdmin() ? '<button id="mark-all-read" type="button" class="btn-mark-read">Mark All Read</button>' : ""}
+    <label for="alert-tone">Alert ringtone</label>
+    <select id="alert-tone">
+      ${Object.entries(alertTones).map(([value, label]) => `<option value="${value}"${selectedAlertTone() === value ? " selected" : ""}>${label}</option>`).join("")}
+    </select>
+    <button id="preview-alert-tone" type="button" class="btn-mark-read">Preview</button>`;
   const items = notifications.map((notification) => `<article class="content-card">
     <div class="content-card-heading"><strong>${escapeHtml(notification.title)}${notification.read ? "" : " · New"}</strong><span>${escapeHtml(formatDate(notification.createdAt))}</span></div>
     <p>${escapeHtml(notification.message)}</p>
   </article>`).join("");
-  card.innerHTML = `<div class="card-header"><h2>Your Alerts &amp; Death Notices</h2>${control}</div>${items || '<p class="empty-state">You have no notifications yet.</p>'}`;
+  card.innerHTML = `<div class="card-header"><h2>Your Alerts &amp; Death Notices</h2>${controls}</div>${items || '<p class="empty-state">You have no notifications yet.</p>'}`;
+  document.getElementById("alert-tone")?.addEventListener("change", (event) => {
+    localStorage.setItem("dms-alert-tone", event.currentTarget.value);
+    playAlertTone(event.currentTarget.value);
+  });
+  document.getElementById("preview-alert-tone")?.addEventListener("click", () => playAlertTone());
   document.getElementById("mark-all-read")?.addEventListener("click", async () => {
     try {
       await apiRequest("mark-notifications-read", { method: "POST" });
@@ -736,6 +814,7 @@ async function startApp() {
   csrfToken = session.csrfToken;
   addLogoutButton();
   await configurePushButton();
+  setupRealtimeAlerts();
   attachContentActions();
   await reloadPageData();
   window.setInterval(async () => {

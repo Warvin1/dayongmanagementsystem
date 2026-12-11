@@ -208,3 +208,8 @@ WITH CHECK (
     SELECT id FROM public.users WHERE auth_id = auth.uid()
   )
 );
+
+DROP POLICY IF EXISTS notifications_write_admin ON notifications;
+CREATE POLICY notifications_write_admin ON notifications
+FOR INSERT TO authenticated
+WITH CHECK (public.is_admin());
