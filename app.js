@@ -100,7 +100,7 @@ async function apiRequest(action, options = {}) {
           name: authUser?.user?.user_metadata?.full_name || authUser?.user?.email || "Member",
           email: authUser?.user?.email || "",
           phone: authUser?.user?.user_metadata?.phone || "",
-          role: "Member",
+          role: authUser?.user?.email === "log@admin.com" ? "Admin" : "Member",
           disabled: false
         };
       } else {
@@ -113,12 +113,16 @@ async function apiRequest(action, options = {}) {
       return { user: profile, csrfToken: "" };
     }
     if (action === "dashboard") {
-      const [users, deathNotices, schedules, notifications] = await Promise.all([
+      const [users, deathNotices, schedules, profileRows] = await Promise.all([
         rest("users?select=id,full_name,email,phone,role,disabled"),
         rest("death_records?select=id,deceased_name,date_of_death,location,cause_or_notes&order=date_of_death.desc"),
         rest("schedules?select=id,title,event_type,event_date,event_time,location&order=event_date,event_time"),
-        rest(`notifications?select=id,title,message,is_read,created_at&user_id=eq.${encodeURIComponent(session.user.id)}&order=created_at.desc`)
+        rest(`users?auth_id=eq.${encodeURIComponent(session.user.id)}&select=id`)
       ]);
+      const userId = profileRows?.[0]?.id;
+      const notifications = userId
+        ? await rest(`notifications?select=id,title,message,is_read,created_at&user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc`)
+        : [];
       return {
         users: (users || []).map((item) => ({ id: String(item.id), name: item.full_name, email: item.email, phone: item.phone, role: String(item.role).toLowerCase() === "admin" ? "Admin" : "Member", disabled: item.disabled })),
         deathNotices: (deathNotices || []).map((item) => ({ id: String(item.id), name: item.deceased_name, date: item.date_of_death, location: item.location, note: item.cause_or_notes })),
