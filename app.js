@@ -91,26 +91,15 @@ async function apiRequest(action, options = {}) {
 
     if (action === "me") {
       const { data: authUser } = await supabase.auth.getUser();
-      let profile = null;
-      const email = encodeURIComponent(authUser?.user?.email || session.user.email || "");
-      const users = email ? await rest(`users?email=eq.${email}&select=*`) : [];
-      profile = users?.[0] || null;
-      if (!profile) {
-        profile = {
-          id: session.user.id,
-          name: authUser?.user?.user_metadata?.full_name || authUser?.user?.email || "Member",
-          email: authUser?.user?.email || "",
-          phone: authUser?.user?.user_metadata?.phone || "",
-          role: authUser?.user?.email === "log@admin.com" ? "Admin" : "Member",
-          disabled: false
-        };
-      } else {
-        profile = {
-          ...profile,
-          name: profile.full_name,
-          role: String(profile.role).toLowerCase() === "admin" ? "Admin" : "Member"
-        };
-      }
+      const email = authUser?.user?.email || session.user.email || "";
+      const profile = {
+        id: session.user.id,
+        name: authUser?.user?.user_metadata?.full_name || email || "Member",
+        email,
+        phone: authUser?.user?.user_metadata?.phone || "",
+        role: email === "log@admin.com" ? "Admin" : "Member",
+        disabled: false
+      };
       return { user: profile, csrfToken: "" };
     }
     if (action === "dashboard") {
