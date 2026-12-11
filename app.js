@@ -67,7 +67,9 @@ async function apiRequest(action, options = {}) {
     const authHeaders = {
       apikey: window.SUPABASE_PUBLISHABLE_KEY,
       Authorization: `Bearer ${session.access_token}`,
-      "Content-Type": "application/json"
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Prefer: "return=representation"
     };
     const rest = async (path, method = "GET", body) => {
       const response = await fetch(`${window.SUPABASE_URL}/rest/v1/${path}`, {
@@ -89,16 +91,34 @@ async function apiRequest(action, options = {}) {
       return null;
     };
 
+    const requireAdmin = () => {
+        if (currentProfile?.role !== "Admin") {
+          throw new Error("Only an Admin can create, edit, or delete DMS content.");
+        }
+    };
+    const textField = (body, key, maxLength) => {
+        const value = String(body?.[key] ?? "").trim();
+        if (!value) throw new Error(`${key.replaceAll("_", " ")} is required.`);
+        if (value.length > maxLength) throw new Error(`${key.replaceAll("_", " ")} is too long.`);
+        return value;
+    };
+
     if (action === "me") {
       const { data: authUser } = await supabase.auth.getUser();
       const email = authUser?.user?.email || session.user.email || "";
+      const profiles = await rest(`users?select=id,full_name,email,phone,role,disabled&email=eq.${encodeURIComponent(email)}&limit=1`);
+      const profileRow = profiles?.[0];
+      const role = String(profileRow?.role || "").toLowerCase() === "admin"
+        || email === "log@admin.com"
+        ? "Admin"
+        : "Member";
       const profile = {
-        id: session.user.id,
-        name: authUser?.user?.user_metadata?.full_name || email || "Member",
+        id: String(profileRow?.id || ""),
+        name: profileRow?.full_name || authUser?.user?.user_metadata?.full_name || email || "Member",
         email,
         phone: authUser?.user?.user_metadata?.phone || "",
-        role: email === "log@admin.com" ? "Admin" : "Member",
-        disabled: false
+        role,
+        disabled: Boolean(profileRow?.disabled)
       };
       return { user: profile, csrfToken: "" };
     }
@@ -134,11 +154,124 @@ async function apiRequest(action, options = {}) {
       return { users: (users || []).map((item) => ({ id: String(item.id), name: item.full_name, email: item.email, phone: item.phone, role: String(item.role).toLowerCase() === "admin" ? "Admin" : "Member", disabled: item.disabled })) };
     }
     if (action === "notifications") {
-      return { notifications: [] };
+      if (!currentProfile?.id) return { notifications: [] };
+      const notifications = await rest(`notifications?select=id,title,message,is_read,related_type,related_id,created_at&user_id=eq.${encodeURIComponent(currentProfile.id)}&order=created_at.desc`);
+      return {
+        notifications: (notifications || []).map((item) => ({
+          id: String(item.id),
+          title: item.title,
+          message: item.message,
+          read: Boolean(item.is_read),
+          createdAt: item.created_at
+        }))
+      };
     }
     if (action === "push-config") return { enabled: false, publicKey: "" };
     if (action === "mark-notifications-read") {
+      if (currentProfile?.id) {
+        await rest(`notifications?user_id=eq.${encodeURIComponent(currentProfile.id)}&is_read=eq.false`, "PATCH", { is_read: true });
+      }
       return { message: "Notifications marked as read." };
+    }
+    if (action === "create-announcement") {
+      requireAdmin();
+      const title = textField(options.body, "title", 255);
+      const message = textField(options.body, "message", 10000);
+      await rest("announcements", "POST", {
+        title,
+        message,
+        created_by: currentProfile.id ? Number(currentProfile.id) : null
+      });
+      return { message: "Announcement posted." };
+    }
+    if (action === "create-death") {
+      requireAdmin();
+      const name = textField(options.body, "name", 150);
+      const date = textField(options.body, "date", 10);
+      const location = String(options.body?.location ?? "").trim().slice(0, 255) || "TBA";
+      const note = String(options.body?.note ?? "").trim().slice(0, 10000);
+      await rest("death_records", "POST", {
+        deceased_name: name,
+        date_of_death: date,
+        location,
+        cause_or_notes: note,
+        created_by: currentProfile.id ? Number(currentProfile.id) : null
+      });
+      return { message: "Death notice posted." };
+    }
+    if (action === "update-announcement") {
+      requireAdmin();
+      const id = String(options.body?.id || "");
+      const title = textField(options.body, "title", 255);
+      const message = textField(options.body, "message", 10000);
+      await rest(`announcements?id=eq.${encodeURIComponent(id)}`, "PATCH", { title, message, updated_at: new Date().toISOString() });
+      return { message: "Announcement updated." };
+    }
+    if (action === "update-death") {
+      requireAdmin();
+      const id = String(options.body?.id || "");
+      await rest(`death_records?id=eq.${encodeURIComponent(id)}`, "PATCH", {
+        deceased_name: textField(options.body, "name", 150),
+        date_of_death: textField(options.body, "date", 10),
+        location: String(options.body?.location ?? "").trim().slice(0, 255) || "TBA",
+        cause_or_notes: String(options.body?.note ?? "").trim().slice(0, 10000),
+        updated_at: new Date().toISOString()
+      });
+      return { message: "Death notice updated." };
+    }
+    if (action === "create-schedule") {
+      requireAdmin();
+      const title = textField(options.body, "title", 255);
+      const type = textField(options.body, "type", 50);
+      if (!["Wake", "Burial"].includes(type)) throw new Error("Schedule type must be Wake or Burial.");
+      await rest("schedules", "POST", {
+        title,
+        event_type: type,
+        event_date: textField(options.body, "date", 10),
+        event_time: String(options.body?.time ?? "").trim().slice(0, 10) || "18:00",
+        location: String(options.body?.location ?? "").trim().slice(0, 255) || "TBA",
+        notes: String(options.body?.notes ?? "").trim().slice(0, 10000),
+        created_by: currentProfile.id ? Number(currentProfile.id) : null
+      });
+      return { message: "Schedule created." };
+    }
+    if (action === "update-schedule") {
+      requireAdmin();
+      const id = String(options.body?.id || "");
+      await rest(`schedules?id=eq.${encodeURIComponent(id)}`, "PATCH", {
+        title: textField(options.body, "title", 255),
+        event_type: textField(options.body, "type", 50),
+        event_date: textField(options.body, "date", 10),
+        event_time: String(options.body?.time ?? "").trim().slice(0, 10) || "18:00",
+        location: String(options.body?.location ?? "").trim().slice(0, 255) || "TBA",
+        notes: String(options.body?.notes ?? "").trim().slice(0, 10000),
+        updated_at: new Date().toISOString()
+      });
+      return { message: "Schedule updated." };
+    }
+    if (action === "delete-announcement" || action === "delete-death" || action === "delete-schedule") {
+      requireAdmin();
+      const id = String(options.body?.id || "");
+      if (!id) throw new Error("Invalid record ID.");
+      const table = action === "delete-announcement" ? "announcements" : action === "delete-death" ? "death_records" : "schedules";
+      await rest(`${table}?id=eq.${encodeURIComponent(id)}`, "DELETE");
+      return { message: "Item deleted." };
+    }
+    if (action === "update-member") {
+      requireAdmin();
+      const id = String(options.body?.id || "");
+      await rest(`users?id=eq.${encodeURIComponent(id)}&role=eq.member`, "PATCH", {
+        full_name: textField(options.body, "name", 150),
+        email: textField(options.body, "email", 255),
+        phone: String(options.body?.phone ?? "").trim().slice(0, 50)
+      });
+      return { message: "Member updated." };
+    }
+    if (action === "deactivate-member") {
+      requireAdmin();
+      const id = String(options.body?.id || "");
+      await rest(`users?id=eq.${encodeURIComponent(id)}&role=eq.member`, "PATCH", { disabled: true });
+      return { message: "Member deactivated." };
     }
     throw new Error("This public page action is not available yet.");
   }

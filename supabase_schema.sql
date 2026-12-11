@@ -88,3 +88,123 @@ CREATE INDEX IF NOT EXISTS notifications_user_id_idx ON notifications(user_id);
 CREATE INDEX IF NOT EXISTS notifications_related_item_idx ON notifications(related_type, related_id);
 CREATE INDEX IF NOT EXISTS push_queue_due_idx ON push_queue(sent_at, send_after);
 CREATE INDEX IF NOT EXISTS scheduled_alerts_due_idx ON scheduled_alerts(sent_at, fire_at);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_id UUID UNIQUE;
+
+CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.users (
+    auth_id,
+    full_name,
+    email,
+    phone,
+    password_hash,
+    role,
+    disabled
+  )
+  VALUES (
+    NEW.id,
+    COALESCE(NEW.raw_user_meta_data->>'full_name', NEW.email),
+    NEW.email,
+    COALESCE(NEW.raw_user_meta_data->>'phone', ''),
+    '',
+    CASE WHEN NEW.email = 'log@admin.com' THEN 'admin' ELSE 'member' END,
+    FALSE
+  )
+  ON CONFLICT (email) DO UPDATE
+  SET auth_id = EXCLUDED.auth_id,
+      full_name = CASE
+        WHEN public.users.full_name IS NULL OR public.users.full_name = '' THEN EXCLUDED.full_name
+        ELSE public.users.full_name
+      END,
+      phone = CASE
+        WHEN public.users.phone IS NULL OR public.users.phone = '' THEN EXCLUDED.phone
+        ELSE public.users.phone
+      END;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+AFTER INSERT ON auth.users
+FOR EACH ROW EXECUTE FUNCTION public.handle_new_auth_user();
+
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE announcements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE death_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE schedules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.users
+    WHERE auth_id = auth.uid()
+      AND LOWER(role) = 'admin'
+      AND disabled = FALSE
+  );
+$$;
+
+DROP POLICY IF EXISTS users_read_authenticated ON users;
+CREATE POLICY users_read_authenticated ON users
+FOR SELECT TO authenticated USING (TRUE);
+
+DROP POLICY IF EXISTS users_update_admin ON users;
+CREATE POLICY users_update_admin ON users
+FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS announcements_read_authenticated ON announcements;
+CREATE POLICY announcements_read_authenticated ON announcements
+FOR SELECT TO authenticated USING (TRUE);
+
+DROP POLICY IF EXISTS announcements_write_admin ON announcements;
+CREATE POLICY announcements_write_admin ON announcements
+FOR ALL TO authenticated
+USING (public.is_admin())
+WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS death_records_read_authenticated ON death_records;
+CREATE POLICY death_records_read_authenticated ON death_records
+FOR SELECT TO authenticated USING (TRUE);
+
+DROP POLICY IF EXISTS death_records_write_admin ON death_records;
+CREATE POLICY death_records_write_admin ON death_records
+FOR ALL TO authenticated
+USING (public.is_admin())
+WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS schedules_read_authenticated ON schedules;
+CREATE POLICY schedules_read_authenticated ON schedules
+FOR SELECT TO authenticated USING (TRUE);
+
+DROP POLICY IF EXISTS schedules_write_admin ON schedules;
+CREATE POLICY schedules_write_admin ON schedules
+FOR ALL TO authenticated
+USING (public.is_admin())
+WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS notifications_owner ON notifications;
+CREATE POLICY notifications_owner ON notifications
+FOR ALL TO authenticated
+USING (
+  user_id IN (
+    SELECT id FROM public.users WHERE auth_id = auth.uid()
+  )
+)
+WITH CHECK (
+  user_id IN (
+    SELECT id FROM public.users WHERE auth_id = auth.uid()
+  )
+);

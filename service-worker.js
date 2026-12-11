@@ -1,6 +1,6 @@
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open("dms-v8").then((cache) => cache.addAll([
+    caches.open("dms-v9").then((cache) => cache.addAll([
       "./",
       "./index.html",
       "./login.html",
@@ -25,7 +25,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.filter((key) => key !== "dms-v8").map((key) => caches.delete(key))
+      keys.filter((key) => key !== "dms-v9").map((key) => caches.delete(key))
     ))
   );
   self.clients.claim();
