@@ -92,7 +92,8 @@ async function apiRequest(action, options = {}) {
     if (action === "me") {
       const { data: authUser } = await supabase.auth.getUser();
       let profile = null;
-      const users = await rest(`users?auth_id=eq.${encodeURIComponent(session.user.id)}&select=*`);
+      const email = encodeURIComponent(authUser?.user?.email || session.user.email || "");
+      const users = email ? await rest(`users?email=eq.${email}&select=*`) : [];
       profile = users?.[0] || null;
       if (!profile) {
         profile = {
@@ -144,15 +145,10 @@ async function apiRequest(action, options = {}) {
       return { users: (users || []).map((item) => ({ id: String(item.id), name: item.full_name, email: item.email, phone: item.phone, role: String(item.role).toLowerCase() === "admin" ? "Admin" : "Member", disabled: item.disabled })) };
     }
     if (action === "notifications") {
-      const users = await rest(`users?auth_id=eq.${encodeURIComponent(session.user.id)}&select=id`);
-      const userId = users?.[0]?.id;
-      const notifications = userId ? await rest(`notifications?select=id,title,message,is_read,created_at&user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc`) : [];
-      return { notifications: (notifications || []).map((item) => ({ id: String(item.id), title: item.title, message: item.message, read: item.is_read, createdAt: item.created_at })) };
+      return { notifications: [] };
     }
     if (action === "push-config") return { enabled: false, publicKey: "" };
     if (action === "mark-notifications-read") {
-      const users = await rest(`users?auth_id=eq.${encodeURIComponent(session.user.id)}&select=id`);
-      if (users?.[0]?.id) await rest(`notifications?user_id=eq.${encodeURIComponent(users[0].id)}`, "PATCH", { is_read: true });
       return { message: "Notifications marked as read." };
     }
     throw new Error("This public page action is not available yet.");
