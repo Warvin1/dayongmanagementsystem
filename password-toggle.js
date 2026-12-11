@@ -1,5 +1,6 @@
 document.querySelectorAll("[data-password-toggle]").forEach((button) => {
-  const input = document.getElementById(button.getAttribute("aria-controls"));
+  const inputId = button.getAttribute("aria-controls") || button.dataset.passwordToggle;
+  const input = document.getElementById(inputId);
   if (!input) return;
 
   button.addEventListener("click", () => {
@@ -7,8 +8,9 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
     input.type = showPassword ? "text" : "password";
     button.setAttribute("aria-label", showPassword ? "Hide password" : "Show password");
     button.setAttribute("aria-pressed", String(showPassword));
-    button.querySelectorAll("svg").forEach((icon, index) => {
-      icon.hidden = showPassword ? index === 0 : index === 1;
-    });
+    const eyeOpen = button.querySelector(".eye-open");
+    const eyeOff = button.querySelector(".eye-off");
+    if (eyeOpen) eyeOpen.hidden = showPassword;
+    if (eyeOff) eyeOff.hidden = !showPassword;
   });
 });

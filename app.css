@@ -142,6 +142,10 @@ input::-webkit-calendar-picker-indicator {
   position: relative;
 }
 
+.password-input-wrapper input {
+  padding-right: 44px;
+}
+
 .login-card .password-input-wrapper input,
 .signup-card .password-input-wrapper input {
   padding-right: 44px;
@@ -156,6 +160,7 @@ input::-webkit-calendar-picker-indicator {
   height: 32px;
   align-items: center;
   justify-content: center;
+  margin: 0;
   padding: 6px;
   transform: translateY(-50%);
   border: 0;
