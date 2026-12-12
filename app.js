@@ -20,8 +20,8 @@ const alertTones = {
 };
 
 function selectedAlertTone() {
-  const tone = localStorage.getItem("dms-alert-tone") || "default";
-  return alertTones[tone] ? tone : "default";
+  const tone = localStorage.getItem("dms-alert-tone") || "alarm";
+  return alertTones[tone] ? tone : "alarm";
 }
 
 function playAlertTone(preference = selectedAlertTone()) {
