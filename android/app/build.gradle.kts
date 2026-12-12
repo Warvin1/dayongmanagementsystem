@@ -1,3 +1,4 @@
+// Android app build configuration ug live website URL.
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")

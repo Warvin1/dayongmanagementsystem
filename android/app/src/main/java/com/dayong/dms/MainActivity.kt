@@ -1,3 +1,4 @@
+// Main Android activity: gi-load ang live DMS website pinaagi sa WebView.
 package com.dayong.dms
 
 import android.annotation.SuppressLint

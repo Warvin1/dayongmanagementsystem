@@ -1,3 +1,4 @@
+// Nag-configure sa Gradle repositories ug Android app module.
 pluginManagement {
     repositories {
         google()

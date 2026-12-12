@@ -1,3 +1,4 @@
+-- Database schema: naghubit sa users, notices, schedules, notifications, ug policies.
 CREATE TABLE IF NOT EXISTS users (
   id BIGSERIAL PRIMARY KEY,
   full_name VARCHAR(150) NOT NULL,

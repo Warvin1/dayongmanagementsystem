@@ -1,3 +1,4 @@
+// Kini ang main JavaScript nga nagdumala sa app state, Supabase API, alerts, ug page rendering.
 const page = window.location.pathname.split("/").pop() || "dashboard.html";
 const data = {
   users: [],
@@ -19,6 +20,7 @@ const alertTones = {
   none: "Silent"
 };
 
+// Gipili ang naka-save nga tono; ang "alarm" maoy default kung walay napili.
 function selectedAlertTone() {
   const tone = localStorage.getItem("dms-alert-tone") || "alarm";
   return alertTones[tone] ? tone : "alarm";
@@ -89,6 +91,7 @@ function escapeHtml(value) {
   })[character]);
 }
 
+// Gibutang ang petsa sa readable nga format nga pormal.
 function formatDate(value) {
   if (!value) return "";
   const date = new Date(String(value).replace(" ", "T"));
@@ -100,6 +103,7 @@ function isAdmin() {
 }
 
 async function apiRequest(action, options = {}) {
+  // Nagpadala sa API request ug nagbalibad sa dili tugot nga aksyon.
   if (window.supabaseClient) {
     const supabase = window.supabaseClient;
     const { data: sessionData } = await supabase.auth.getSession();
@@ -352,6 +356,7 @@ function vapidKeyBytes(encodedKey) {
 }
 
 async function configurePushButton() {
+  // Nagkontrolar sa pag-enable o pag-disable sa phone alerts.
   const header = document.querySelector(".header");
   if (!header) return;
 
@@ -392,6 +397,7 @@ async function configurePushButton() {
 }
 
 function setupRealtimeAlerts() {
+  // Nagpaminaw sa bag-ong notification gikan sa Supabase realtime.
   if (!window.supabaseClient || !currentProfile?.id) return;
   if (notificationChannel) {
     window.supabaseClient.removeChannel(notificationChannel);
@@ -449,6 +455,7 @@ function addLogoutButton() {
 }
 
 async function loadPageData() {
+  // Nagkuha sa data nga gikinahanglan sa kasamtangang page.
   let result;
   if (page === "dashboard.html") {
     result = await apiRequest("dashboard");
@@ -467,6 +474,7 @@ async function loadPageData() {
 }
 
 function renderAnnouncementFeed() {
+  // Nagbutang sa mga announcement ug death notices sa HTML.
   const main = document.querySelector("main");
   if (!main) return;
   let feed = document.getElementById("announcement-feed");
@@ -522,6 +530,7 @@ function renderAnnouncementFeed() {
 }
 
 function renderDashboard() {
+  // Nagpresentar sa summary, members, ug mga latest nga notice.
   const activeUsers = data.users.filter((item) => !item.disabled);
   const counts = [
     activeUsers.length,
@@ -562,6 +571,7 @@ function renderDashboard() {
 }
 
 function renderCalendar() {
+  // Nagrender sa calendar ug schedule nga data sa piniling bulan.
   const params = new URLSearchParams(window.location.search);
   const now = new Date();
   const year = Number(params.get("year")) || now.getFullYear();
@@ -621,6 +631,7 @@ function renderCalendar() {
 }
 
 function renderMembers() {
+  // Naglista sa tanang rehistradong members ug ang ilang status.
   const list = document.querySelector(".member-list");
   const heading = document.querySelector(".members-section h2");
   if (!list || !heading) return;
@@ -647,6 +658,7 @@ function renderMembers() {
 }
 
 function renderNotifications() {
+  // Nagpakita sa personal nga alerts ug notification controls.
   const card = document.querySelector(".notifications-card");
   if (!card) return;
   const notifications = [...data.notifications].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
@@ -770,6 +782,7 @@ function attachContentActions() {
 }
 
 async function startApp() {
+  // Nagsugod sa session check, page data loading, ug event setup.
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("service-worker.js").catch(() => {});
   }

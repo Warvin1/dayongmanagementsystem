@@ -1,3 +1,4 @@
+// Kini nag-toggle tali sa plain text ug hidden password.
 document.querySelectorAll("[data-password-toggle]").forEach((button) => {
   const inputId = button.getAttribute("aria-controls") || button.dataset.passwordToggle;
   const input = document.getElementById(inputId);
