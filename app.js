@@ -624,12 +624,12 @@ function renderMembers() {
   const list = document.querySelector(".member-list");
   const heading = document.querySelector(".members-section h2");
   if (!list || !heading) return;
-  const members = data.users.filter((member) => !member.disabled)
+  const members = [...data.users]
     .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
   heading.textContent = `Registered Members (${members.length})`;
   list.innerHTML = members.map((member) => `<div class="member-item content-card">
     <div class="member-info">
-      <div class="member-top"><span class="member-name">${escapeHtml(member.name || "")}</span><span class="member-badge">${escapeHtml(member.role || "Member")}</span></div>
+      <div class="member-top"><span class="member-name">${escapeHtml(member.name || "")}</span><span class="member-badge">${member.disabled ? "Inactive" : escapeHtml(member.role || "Member")}</span></div>
       ${isAdmin() ? `<div class="member-contact">${escapeHtml(member.email || "")}${member.email && member.phone ? " · " : ""}${escapeHtml(member.phone || "")}</div>
         <div class="member-actions">
           ${member.phone ? `<a href="tel:${escapeHtml(member.phone)}" class="action-btn">Call</a><a href="sms:${escapeHtml(member.phone)}" class="action-btn">SMS</a>` : ""}
