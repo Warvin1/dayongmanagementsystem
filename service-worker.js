@@ -1,5 +1,5 @@
 // Service worker: nag-cache sa app ug nagdumala sa push notifications.
-const cacheName = "dms-v16";
+const cacheName = "dms-v17";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
