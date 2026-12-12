@@ -290,14 +290,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script>
+    // Nagbantay sa PWA install prompt nga gihatag sa browser.
     let installPrompt = null;
     const installButton = document.getElementById("install-app");
     installButton.disabled = false;
+    // Gi-save ang browser install event para mahimong gamiton sa button.
     window.addEventListener("beforeinstallprompt", (event) => {
       event.preventDefault();
       installPrompt = event;
     });
     installButton.addEventListener("click", async () => {
+      // Android: i-download ang APK; desktop/browser: i-install isip PWA.
       if (/Android/i.test(navigator.userAgent)) {
         window.location.href = "Dayong-DMS.apk";
         return;
@@ -310,6 +313,7 @@
       await installPrompt.userChoice;
       installPrompt = null;
     });
+    // Nagrehistro sa service worker alang sa offline access.
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("service-worker.js").catch(() => {});
     }

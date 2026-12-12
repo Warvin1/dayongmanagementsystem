@@ -1,8 +1,10 @@
 // Service worker: nag-cache sa app ug nagdumala sa push notifications.
-const cacheName = "dms-v17";
+const cacheName = "dms-v18";
 
+// Install event: modagan kung unang beses gi-install ang service worker.
 self.addEventListener("install", (event) => {
   event.waitUntil(
+    // Nagbukas sa app cache ug nagbutang sa kinahanglan nga static files.
     caches.open(cacheName).then((cache) => cache.addAll([
       "./",
       "./index.html",
@@ -25,6 +27,7 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
+// Activate event: mopuli sa bag-ong cache ug motangtang sa tigulang.
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
@@ -34,6 +37,7 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+// Fetch event: mogamit og network una, dayon cache kung walay internet.
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(
@@ -44,8 +48,11 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
+// Push event: mobasa sa notification payload ug mopakita sa device.
 self.addEventListener("push", (event) => {
+  // Default payload kung walay data nga nadawat.
   let payload = {};
+  // Ang push data kasagarang JSON; fallback ra kini kung plain text.
   try {
     payload = event.data ? event.data.json() : {};
   } catch {
@@ -53,6 +60,7 @@ self.addEventListener("push", (event) => {
   }
 
   const title = payload.title || "DMS update";
+  // Notification options: text, icon tag, vibration, ug target URL.
   const options = {
     body: payload.body || "There is a new DMS update.",
     tag: payload.tag || `dms-${Date.now()}`,
@@ -64,6 +72,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+// Notification click: moabli o mo-focus sa target nga page.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const requestedUrl = new URL(event.notification.data?.url || "dashboard.html", self.registration.scope);

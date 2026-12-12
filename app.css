@@ -3,6 +3,7 @@
   display: none !important;
 }
 
+/* Global text ug background: gipakinahanglan ang readable white-on-black theme. */
 html,
 body,
 body *,
@@ -33,6 +34,7 @@ body *,
   border-radius: 10px;
 }
 
+/* Shared content ug button styles: parehas nga border, color, ug background. */
 .content-card,
 .content-edit-form,
 .alert-error,
@@ -61,6 +63,7 @@ textarea {
   -webkit-text-fill-color: #fff !important;
 }
 
+/* Placeholder text: buot ipakita nga klaro sa dark theme. */
 input::placeholder,
 textarea::placeholder {
   color: #fff !important;
@@ -74,6 +77,7 @@ optgroup {
   background-color: #000 !important;
 }
 
+/* Autofill fix: dili mag-usab sa browser sa dark input background. */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
@@ -101,6 +105,7 @@ input::-webkit-calendar-picker-indicator {
   border: 1px solid #94a3b8;
 }
 
+/* Logout ug push notification buttons sa header. */
 .logout-button {
   border: 1px solid #94a3b8;
   border-radius: 999px;
@@ -157,6 +162,7 @@ input::-webkit-calendar-picker-indicator {
   padding-right: 44px;
 }
 
+/* Password visibility button: gitago o gipakita ang eye icon. */
 .password-toggle {
   position: absolute;
   top: 50%;
@@ -204,6 +210,7 @@ input::-webkit-calendar-picker-indicator {
   background: #000;
 }
 
+/* Success ug error alert states. */
 .alert-error {
   border: 1px solid #fecaca;
   color: #dc2626;
@@ -214,6 +221,7 @@ input::-webkit-calendar-picker-indicator {
   color: #fff;
 }
 
+/* Content card headings, text, ug edit forms. */
 .content-card {
   border: 1px solid #334155;
   border-radius: 8px;
@@ -286,6 +294,7 @@ input::-webkit-calendar-picker-indicator {
   margin: 14px 0;
 }
 
+/* Smooth scrolling: nagbutang sa maayong transition sa page links. */
 html {
   scroll-behavior: smooth;
 }
@@ -294,6 +303,7 @@ html {
   animation: page-enter 220ms ease-out;
 }
 
+/* Transitions: hinay nga pag-usab sa layout ug hover styles. */
 .sidebar,
 .header,
 .section,
@@ -340,6 +350,7 @@ textarea {
     box-shadow 150ms ease;
 }
 
+/* Pressed state: gamay nga scale animation sa mga clickable controls. */
 .nav-link:active,
 .action-btn:active,
 .btn-primary:active,
@@ -366,6 +377,7 @@ button:active {
   border-color: #fff;
 }
 
+/* Keyboard focus: klaro nga outline para sa accessibility. */
 input:focus,
 select:focus,
 textarea:focus,
@@ -376,6 +388,7 @@ a:focus-visible {
 }
 
 @keyframes page-enter {
+  /* Page entrance animation gikan sa ubos ngadto sa normal position. */
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -387,6 +400,7 @@ a:focus-visible {
 }
 
 @keyframes item-enter {
+  /* Card entrance animation alang sa newly rendered items. */
   from {
     opacity: 0;
     transform: translateY(8px);
@@ -398,6 +412,7 @@ a:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Accessibility: patay ang animations kung gipili sa user. */
   html {
     scroll-behavior: auto;
   }

@@ -1,4 +1,5 @@
 -- Database schema: naghubit sa users, notices, schedules, notifications, ug policies.
+-- Account table: ania ang profile, role, ug disabled status sa member.
 CREATE TABLE IF NOT EXISTS users (
   id BIGSERIAL PRIMARY KEY,
   full_name VARCHAR(150) NOT NULL,
@@ -85,13 +86,16 @@ CREATE TABLE IF NOT EXISTS scheduled_alerts (
   sent_at TIMESTAMPTZ
 );
 
+-- Indexes: nagpapaspas sa pagpangita sa notifications ug push queue.
 CREATE INDEX IF NOT EXISTS notifications_user_id_idx ON notifications(user_id);
 CREATE INDEX IF NOT EXISTS notifications_related_item_idx ON notifications(related_type, related_id);
 CREATE INDEX IF NOT EXISTS push_queue_due_idx ON push_queue(sent_at, send_after);
 CREATE INDEX IF NOT EXISTS scheduled_alerts_due_idx ON scheduled_alerts(sent_at, fire_at);
 
+-- Auth link: nagdugtong sa Supabase Auth user ngadto sa public users table.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_id UUID UNIQUE;
 
+-- New-auth trigger: automatically naghimo og public profile human ang signup.
 CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -99,6 +103,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
+  -- Naghimo og member; ang log@admin.com ra ang admin.
   INSERT INTO public.users (
     auth_id,
     full_name,
@@ -131,17 +136,20 @@ BEGIN
 END;
 $$;
 
+-- Trigger definition: modagan human adunay bag-ong account sa auth.users.
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
 AFTER INSERT ON auth.users
 FOR EACH ROW EXECUTE FUNCTION public.handle_new_auth_user();
 
+-- Row Level Security: gilimitahan ang access sa authenticated users.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE announcements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE death_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE schedules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 
+-- Admin helper: true ra kung active nga account sa role nga admin.
 CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS BOOLEAN
 LANGUAGE sql
@@ -158,18 +166,22 @@ AS $$
   );
 $$;
 
+-- Policy: tanang authenticated users makakita sa users list.
 DROP POLICY IF EXISTS users_read_authenticated ON users;
 CREATE POLICY users_read_authenticated ON users
 FOR SELECT TO authenticated USING (TRUE);
 
+-- Policy: admin ra ang makausab sa member information.
 DROP POLICY IF EXISTS users_update_admin ON users;
 CREATE POLICY users_update_admin ON users
 FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
+-- Policy: authenticated users makakita sa announcements.
 DROP POLICY IF EXISTS announcements_read_authenticated ON announcements;
 CREATE POLICY announcements_read_authenticated ON announcements
 FOR SELECT TO authenticated USING (TRUE);
 
+-- Policy: admin ra ang makadugang, makausab, o magwagtang sa announcements.
 DROP POLICY IF EXISTS announcements_write_admin ON announcements;
 CREATE POLICY announcements_write_admin ON announcements
 FOR ALL TO authenticated

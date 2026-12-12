@@ -5,6 +5,7 @@ plugins {
 }
 
 android {
+    // Package identity, Android SDK level, ug app version.
     namespace = "com.dayong.dms"
     compileSdk = 35
 
@@ -14,6 +15,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        // Live website URL nga gi-load sa Kotlin WebView.
         buildConfigField("String", "WEB_APP_URL", "\"https://warvin1.github.io/dayongmanagementsystem/login.html\"")
     }
 

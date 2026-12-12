@@ -27,12 +27,14 @@ function selectedAlertTone() {
 }
 
 function playAlertTone(preference = selectedAlertTone()) {
+  // "none" mopahilom, samtang ang ubang tono mogamit sa Web Audio API.
   if (preference === "none") return;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return;
 
   const context = new AudioContextClass();
   const now = context.currentTime;
+  // Pattern array: frequency sa Hz, start delay, ug duration sa tone.
   const patterns = {
     default: [[880, 0, 0.18], [660, 0.22, 0.18]],
     church: [[523, 0, 0.42], [659, 0.18, 0.42], [784, 0.36, 0.55]],
@@ -68,6 +70,7 @@ window.addEventListener("appinstalled", () => {
 });
 
 function showMessage(message, type = "error") {
+  // Nagpakita og temporary alert message sa taas sa page.
   let box = document.getElementById("app-message");
   if (!box) {
     box = document.createElement("div");
@@ -82,6 +85,7 @@ function showMessage(message, type = "error") {
 }
 
 function escapeHtml(value) {
+  // Naglikay sa HTML injection pinaagi sa pag-encode sa special characters.
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
     "<": "&lt;",
@@ -105,6 +109,7 @@ function isAdmin() {
 async function apiRequest(action, options = {}) {
   // Nagpadala sa API request ug nagbalibad sa dili tugot nga aksyon.
   if (window.supabaseClient) {
+    // Nakuha ang login session aron ma-verify ang API access.
     const supabase = window.supabaseClient;
     const { data: sessionData } = await supabase.auth.getSession();
     const session = sessionData?.session;
@@ -120,6 +125,7 @@ async function apiRequest(action, options = {}) {
       Prefer: "return=representation"
     };
     const rest = async (path, method = "GET", body) => {
+      // Helper nga nagpadala og direct REST request ngadto sa Supabase.
       const response = await fetch(`${window.SUPABASE_URL}/rest/v1/${path}`, {
         method,
         headers: authHeaders,
@@ -140,17 +146,20 @@ async function apiRequest(action, options = {}) {
     };
 
     const requireAdmin = () => {
+        // Bawal ang content changes gawas sa active admin account.
         if (currentProfile?.role !== "Admin") {
           throw new Error("Only an Admin can create, edit, or delete DMS content.");
         }
     };
     const textField = (body, key, maxLength) => {
+        // Nag-clean ug nag-validate sa required text fields.
         const value = String(body?.[key] ?? "").trim();
         if (!value) throw new Error(`${key.replaceAll("_", " ")} is required.`);
         if (value.length > maxLength) throw new Error(`${key.replaceAll("_", " ")} is too long.`);
         return value;
     };
     const addNotificationsForAllUsers = async (title, message, relatedType, relatedId) => {
+      // Nagbuhat og notification record para sa tanang active members.
       const users = await rest("users?select=id&disabled=eq.false");
       const notifications = (users || []).map((user) => ({
         user_id: Number(user.id),
@@ -166,6 +175,7 @@ async function apiRequest(action, options = {}) {
     };
 
     if (action === "me") {
+      // Nakuha ang account profile sa kasamtangang login session.
       const { data: authUser } = await supabase.auth.getUser();
       const email = authUser?.user?.email || session.user.email || "";
       const profiles = await rest(`users?select=id,full_name,email,phone,role,disabled&email=eq.${encodeURIComponent(email)}&limit=1`);
@@ -185,6 +195,7 @@ async function apiRequest(action, options = {}) {
       return { user: profile, csrfToken: "" };
     }
     if (action === "dashboard") {
+      // Nakuha ang users, death records, ug schedules alang sa dashboard.
       const [users, deathNotices, schedules] = await Promise.all([
         rest("users?select=id,full_name,email,phone,role,disabled"),
         rest("death_records?select=id,deceased_name,date_of_death,location,cause_or_notes&order=date_of_death.desc"),
@@ -198,6 +209,7 @@ async function apiRequest(action, options = {}) {
       };
     }
     if (action === "announcements") {
+      // Nakuha ang announcements page data.
       const [deathNotices, announcements] = await Promise.all([
         rest("death_records?select=id,deceased_name,date_of_death,location,cause_or_notes&order=date_of_death.desc"),
         rest("announcements?select=id,title,message,created_at&order=created_at.desc")
@@ -208,14 +220,17 @@ async function apiRequest(action, options = {}) {
       };
     }
     if (action === "calendar") {
+      // Nakuha ang calendar schedules pinaagi sa petsa ug oras.
       const schedules = await rest("schedules?select=id,title,event_type,event_date,event_time,location&order=event_date,event_time");
       return { schedules: (schedules || []).map((item) => ({ id: String(item.id), title: item.title, type: item.event_type, date: item.event_date, time: item.event_time, location: item.location })) };
     }
     if (action === "members") {
+      // Nakuha ang tanang registered account, apil ang inactive.
       const users = await rest("users?select=id,full_name,email,phone,role,disabled");
       return { users: (users || []).map((item) => ({ id: String(item.id), name: item.full_name, email: item.email, phone: item.phone, role: String(item.role).toLowerCase() === "admin" ? "Admin" : "Member", disabled: item.disabled })) };
     }
     if (action === "notifications") {
+      // Nakuha ang personal notifications sa login member.
       if (!currentProfile?.id) return { notifications: [] };
       const notifications = await rest(`notifications?select=id,title,message,is_read,related_type,related_id,created_at&user_id=eq.${encodeURIComponent(currentProfile.id)}&order=created_at.desc`);
       return {
@@ -230,12 +245,14 @@ async function apiRequest(action, options = {}) {
     }
     if (action === "push-config") return { enabled: false, publicKey: "" };
     if (action === "mark-notifications-read") {
+      // Gihimong read ang tanang unread notifications sa user.
       if (currentProfile?.id) {
         await rest(`notifications?user_id=eq.${encodeURIComponent(currentProfile.id)}&is_read=eq.false`, "PATCH", { is_read: true });
       }
       return { message: "Notifications marked as read." };
     }
     if (action === "create-announcement") {
+      // Admin ra ang mahimong mag-post sa bag-ong announcement.
       requireAdmin();
       const title = textField(options.body, "title", 255);
       const message = textField(options.body, "message", 10000);
@@ -248,6 +265,7 @@ async function apiRequest(action, options = {}) {
       return { message: "Announcement posted." };
     }
     if (action === "create-death") {
+      // Admin ra ang mahimong mag-post sa death notice.
       requireAdmin();
       const name = textField(options.body, "name", 150);
       const date = textField(options.body, "date", 10);
@@ -264,6 +282,7 @@ async function apiRequest(action, options = {}) {
       return { message: "Death notice posted." };
     }
     if (action === "update-announcement") {
+      // Admin ra ang makausab sa announcement.
       requireAdmin();
       const id = String(options.body?.id || "");
       const title = textField(options.body, "title", 255);
@@ -272,6 +291,7 @@ async function apiRequest(action, options = {}) {
       return { message: "Announcement updated." };
     }
     if (action === "update-death") {
+      // Admin ra ang makausab sa death notice.
       requireAdmin();
       const id = String(options.body?.id || "");
       await rest(`death_records?id=eq.${encodeURIComponent(id)}`, "PATCH", {
@@ -284,6 +304,7 @@ async function apiRequest(action, options = {}) {
       return { message: "Death notice updated." };
     }
     if (action === "create-schedule") {
+      // Admin ra ang makahimo og Wake o Burial schedule.
       requireAdmin();
       const title = textField(options.body, "title", 255);
       const type = textField(options.body, "type", 50);
@@ -306,6 +327,7 @@ async function apiRequest(action, options = {}) {
       return { message: "Schedule created." };
     }
     if (action === "update-schedule") {
+      // Admin ra ang makausab sa schedule.
       requireAdmin();
       const id = String(options.body?.id || "");
       await rest(`schedules?id=eq.${encodeURIComponent(id)}`, "PATCH", {
@@ -320,6 +342,7 @@ async function apiRequest(action, options = {}) {
       return { message: "Schedule updated." };
     }
     if (action === "delete-announcement" || action === "delete-death" || action === "delete-schedule") {
+      // Admin ra ang makapapas sa record.
       requireAdmin();
       const id = String(options.body?.id || "");
       if (!id) throw new Error("Invalid record ID.");
@@ -328,6 +351,7 @@ async function apiRequest(action, options = {}) {
       return { message: "Item deleted." };
     }
     if (action === "update-member") {
+      // Admin ra ang makausab sa profile sa member.
       requireAdmin();
       const id = String(options.body?.id || "");
       await rest(`users?id=eq.${encodeURIComponent(id)}&role=eq.member`, "PATCH", {
@@ -338,6 +362,7 @@ async function apiRequest(action, options = {}) {
       return { message: "Member updated." };
     }
     if (action === "deactivate-member") {
+      // Admin ra ang makadeactivate sa member account.
       requireAdmin();
       const id = String(options.body?.id || "");
       await rest(`users?id=eq.${encodeURIComponent(id)}&role=eq.member`, "PATCH", { disabled: true });
@@ -371,6 +396,7 @@ async function configurePushButton() {
   button.disabled = !("Notification" in window) && !("serviceWorker" in navigator);
 
   button.addEventListener("click", async () => {
+    // Kung enabled na, ma-disable kini human ma-toggle ang local setting.
     const currentlyEnabled = localStorage.getItem("dms-alert-enabled") === "true";
     if (currentlyEnabled) {
       localStorage.setItem("dms-alert-enabled", "false");
@@ -399,6 +425,7 @@ async function configurePushButton() {
 function setupRealtimeAlerts() {
   // Nagpaminaw sa bag-ong notification gikan sa Supabase realtime.
   if (!window.supabaseClient || !currentProfile?.id) return;
+  // Tangtangon ang daan nga subscription aron dili madoble.
   if (notificationChannel) {
     window.supabaseClient.removeChannel(notificationChannel);
   }
@@ -411,6 +438,7 @@ function setupRealtimeAlerts() {
       table: "notifications",
       filter: `user_id=eq.${currentProfile.id}`
     }, (payload) => {
+      // Walay notification alert kung wala pa gi-enable ang phone alerts.
       if (localStorage.getItem("dms-alert-enabled") !== "true") return;
       const notification = payload.new;
       if (!notification) return;
@@ -430,6 +458,7 @@ function setupRealtimeAlerts() {
 }
 
 function addLogoutButton() {
+  // Nagpakita sa account role ug nagdugang sa logout control.
   const rolePill = document.querySelector(".role-pill");
   if (!rolePill || !currentProfile) return;
   rolePill.textContent = `${currentProfile.name || currentProfile.email} (${currentProfile.role})`;
@@ -698,15 +727,18 @@ function renderCurrentPage() {
 }
 
 async function reloadPageData() {
+  // Nag-reload sa database data ug nag-render pag-usab sa page.
   await loadPageData();
   renderCurrentPage();
 }
 
 function formValues(form) {
+  // Nag-convert sa form inputs ngadto sa plain JavaScript object.
   return Object.fromEntries(new FormData(form).entries());
 }
 
 function attachContentActions() {
+  // Nagbutang og submit/click handlers sa death ug announcement forms.
   document.getElementById("death-form")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!isAdmin()) {
@@ -742,6 +774,7 @@ function attachContentActions() {
   });
 
   document.addEventListener("submit", async (event) => {
+    // Nag-handle sa create ug update forms nga dinamiko gihimo.
     const form = event.target.closest("form.content-edit-form");
     if (!form) return;
     event.preventDefault();
@@ -761,6 +794,7 @@ function attachContentActions() {
   });
 
   document.addEventListener("click", async (event) => {
+    // Nag-handle sa delete button ug admin confirmation.
     const button = event.target.closest("button[data-delete]");
     if (!button) return;
     if (!isAdmin()) {
@@ -783,6 +817,7 @@ function attachContentActions() {
 
 async function startApp() {
   // Nagsugod sa session check, page data loading, ug event setup.
+  // Nagrehistro sa service worker para sa offline caching.
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("service-worker.js").catch(() => {});
   }
