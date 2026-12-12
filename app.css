@@ -27,6 +27,11 @@ body *,
   border-right-color: #334155;
 }
 
+.brand-icon {
+  background-color: Blue !important;
+  border-radius: 10px;
+}
+
 .content-card,
 .content-edit-form,
 .alert-error,

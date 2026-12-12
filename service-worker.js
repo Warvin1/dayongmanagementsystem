@@ -1,4 +1,4 @@
-const cacheName = "dms-v14";
+const cacheName = "dms-v15";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
