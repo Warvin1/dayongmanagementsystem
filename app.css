@@ -7,7 +7,6 @@ body,
 body *,
 .main,
 .header,
-.sidebar,
 .section,
 .members-section,
 .member-list,
@@ -24,6 +23,7 @@ body *,
 }
 
 .sidebar {
+  background-color: Blue !important;
   border-right-color: #334155;
 }
 
