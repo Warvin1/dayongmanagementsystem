@@ -1031,3 +1031,120 @@ body {
   padding: 18px 16px 32px;
   background-color: #000000;
 }
+
+/* Responsive viewport rules */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.sidebar,
+.main,
+.header,
+.top-bar,
+.stats-list,
+.metrics,
+.calendar-grid,
+.section,
+.section-header,
+.schedule-row,
+.member-item,
+.entry,
+.content-card,
+.notifications-card,
+.download-wrapper,
+.auth-card {
+  max-width: 100%;
+}
+
+.main {
+  overflow-x: hidden;
+}
+
+.top-row-pills,
+.header-actions,
+.form-row,
+.member-actions,
+.calendar-nav,
+.section-header,
+.schedule-row {
+  flex-wrap: wrap;
+}
+
+img,
+svg,
+canvas,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 900px) {
+  .main {
+    padding: 16px 14px 28px !important;
+  }
+
+  .header,
+  .top-bar {
+    min-height: 0 !important;
+  }
+
+  .metrics,
+  .stats-list {
+    grid-template-columns: 1fr !important;
+  }
+
+  .calendar-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  }
+
+  .day-cell {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .sidebar {
+    width: 56px !important;
+    min-width: 56px !important;
+    max-width: 56px !important;
+  }
+
+  .main {
+    width: auto !important;
+    padding: 14px 12px 24px !important;
+  }
+
+  .header h1,
+  .page-title {
+    font-size: clamp(18px, 6vw, 22px) !important;
+  }
+
+  .top-row-pills,
+  .header-actions {
+    max-width: 100%;
+  }
+
+  .stat-card,
+  .metric-box,
+  .content-card,
+  .notifications-card {
+    min-width: 0;
+  }
+
+  .calendar-nav {
+    width: 100%;
+  }
+
+  .btn-month {
+    min-width: 0;
+  }
+}

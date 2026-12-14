@@ -44,6 +44,10 @@ class MainActivity : AppCompatActivity() {
             cacheMode = WebSettings.LOAD_DEFAULT
             databaseEnabled = true
             mediaPlaybackRequiresUserGesture = false
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            builtInZoomControls = false
+            displayZoomControls = false
         }
         // Gi-load ang configured login page sa live GitHub Pages website.
         webView.loadUrl(BuildConfig.WEB_APP_URL)
