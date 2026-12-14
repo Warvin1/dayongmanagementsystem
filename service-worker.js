@@ -1,5 +1,5 @@
 // Service worker: nag-cache sa app ug nagdumala sa push notifications.
-const cacheName = "dms-v24";
+const cacheName = "dms-v25";
 
 // Install event: modagan kung unang beses gi-install ang service worker.
 self.addEventListener("install", (event) => {
