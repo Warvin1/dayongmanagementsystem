@@ -1,4 +1,21 @@
 // Kini ang main JavaScript nga nagdumala sa app state, Supabase API, alerts, ug page rendering.
+if (typeof document !== "undefined") {
+  document.addEventListener("contextmenu", function (event) {
+    if (event.target.closest("input, textarea, [contenteditable='true']")) return;
+    event.preventDefault();
+  });
+
+  document.addEventListener("selectstart", function (event) {
+    if (event.target.closest("input, textarea, [contenteditable='true']")) return;
+    event.preventDefault();
+  });
+
+  document.addEventListener("copy", function (event) {
+    if (event.target.closest("input, textarea, [contenteditable='true']")) return;
+    event.preventDefault();
+  });
+}
+
 const page = window.location.pathname.split("/").pop() || "dashboard.html";
 const data = {
   users: [],
