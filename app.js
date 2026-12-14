@@ -12,6 +12,164 @@ let csrfToken = "";
 let installPrompt = null;
 let notificationChannel = null;
 
+function injectSharedLayoutStyles() {
+  if (document.getElementById("shared-layout-overrides")) return;
+
+  const style = document.createElement("style");
+  style.id = "shared-layout-overrides";
+  style.textContent = `
+    body {
+      background-color: #000000 !important;
+      color: #ffffff !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+    }
+    .sidebar {
+      width: 56px !important;
+      min-width: 56px !important;
+      max-width: 56px !important;
+      height: 100vh !important;
+      position: sticky !important;
+      top: 0 !important;
+      background-color: #0000ff !important;
+      border-right: 0 !important;
+      padding: 14px 0 !important;
+      gap: 14px !important;
+    }
+    .brand-icon {
+      width: 38px !important;
+      height: 38px !important;
+      min-width: 38px !important;
+      margin: 0 0 4px !important;
+      background: transparent !important;
+      border: 0 !important;
+    }
+    .nav-link,
+    .nav-link.active {
+      width: 38px !important;
+      min-width: 38px !important;
+      max-width: 38px !important;
+      height: 38px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      border-radius: 10px !important;
+      background-color: #000000 !important;
+      color: #ffffff !important;
+      box-shadow: none !important;
+      flex-shrink: 0 !important;
+    }
+    .nav-link.active {
+      width: 47px !important;
+      max-width: 47px !important;
+      margin-left: 9px !important;
+      padding-right: 9px !important;
+      border-radius: 10px 0 0 10px !important;
+    }
+    .nav-link svg {
+      width: 18px !important;
+      height: 18px !important;
+      stroke: #ffffff !important;
+      stroke-width: 2 !important;
+    }
+    .main {
+      width: auto !important;
+      min-width: 0 !important;
+      flex: 1 !important;
+      padding: 16px 16px 32px !important;
+      background-color: #000000 !important;
+    }
+    .header,
+    .top-bar {
+      min-height: 0 !important;
+      margin-bottom: 6px !important;
+      align-items: flex-end !important;
+    }
+    .header h1,
+    .page-title {
+      color: #ffffff !important;
+      font-size: 22px !important;
+      font-weight: 700 !important;
+    }
+    .header-actions,
+    .top-row-pills {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      justify-content: flex-end !important;
+      gap: 8px !important;
+    }
+    .role-pill,
+    .logout-button,
+    .push-toggle,
+    .pill-btn,
+    .btn-mark-read,
+    .action-btn,
+    .btn-report,
+    .btn-primary,
+    .btn-pink,
+    .btn-download {
+      min-height: 29px !important;
+      padding: 6px 14px !important;
+      border: 1px solid #3f3f46 !important;
+      border-radius: 999px !important;
+      background: #000000 !important;
+      color: #ffffff !important;
+    }
+    .metric-box,
+    .content-card,
+    .notifications-card,
+    .schedule-row,
+    .member-item,
+    .stat-card {
+      border: 1px solid #3f3f46 !important;
+      border-radius: 12px !important;
+      background: #000000 !important;
+      color: #ffffff !important;
+    }
+    .metric-label,
+    .stat-label,
+    .section-head h2,
+    .section-title,
+    .card-header h2,
+    .members-section h2,
+    .schedules-section h2 {
+      color: #ffffff !important;
+    }
+    .metric-number,
+    .stat-value,
+    .entry-name,
+    .schedule-title,
+    .member-name {
+      color: #ffffff !important;
+    }
+    .entry-sub,
+    .entry-meta-right,
+    .entry-body,
+    .member-contact,
+    .section-action,
+    .calendar-link,
+    .empty-state,
+    .footer,
+    .version-label {
+      color: #d4d4d8 !important;
+    }
+    input,
+    select,
+    textarea {
+      border: 1px solid #3f3f46 !important;
+      background: #000000 !important;
+      color: #ffffff !important;
+    }
+    @media (max-width: 500px) {
+      .main {
+        padding: 16px 12px 32px !important;
+      }
+    }
+  `;
+  document.head.append(style);
+}
+
+injectSharedLayoutStyles();
+
 function renderStandardSidebar() {
   const sidebar = document.querySelector("aside.sidebar");
   if (!sidebar) return;

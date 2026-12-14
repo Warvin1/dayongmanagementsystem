@@ -948,9 +948,9 @@ body {
 
 /* Fixed Left Sidebar */
 .sidebar {
-  width: 60px !important;
-  min-width: 60px !important;
-  max-width: 60px !important;
+  width: 56px !important;
+  min-width: 56px !important;
+  max-width: 56px !important;
   background-color: #0000ff !important;
   display: flex;
   flex-direction: column;
@@ -999,6 +999,14 @@ body {
   box-shadow: none;
 }
 
+.nav-link.active {
+  width: 47px !important;
+  max-width: 47px !important;
+  margin-left: 9px !important;
+  padding-right: 9px !important;
+  border-radius: 10px 0 0 10px !important;
+}
+
 .nav-link svg,
 .nav-link i {
   width: 18px !important;
@@ -1007,11 +1015,6 @@ body {
   color: #ffffff !important;
   flex-shrink: 0;
   stroke-width: 2;
-}
-
-/* Subtle highlight for active page without changing box width/shape */
-.nav-link.active {
-  box-shadow: 0 0 0 1.5px #ffffff;
 }
 
 /* Main Content Area */
