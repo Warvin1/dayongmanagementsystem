@@ -71,7 +71,9 @@ function renderStandardSidebar() {
   </a>`;
 }
 
-renderStandardSidebar();
+if (page !== "dashboard.html") {
+  renderStandardSidebar();
+}
 
 const alertTones = {
   default: "DMS Bell",
@@ -446,14 +448,21 @@ async function configurePushButton() {
   const header = document.querySelector(".header");
   if (!header) return;
 
-  const button = document.createElement("button");
+  let button = header.querySelector(".push-toggle");
+  if (!button) button = document.createElement("button");
   button.type = "button";
   button.className = "push-toggle";
   button.textContent = localStorage.getItem("dms-alert-enabled") === "true"
     ? "Disable Phone Alerts"
     : "Enable Phone Alerts";
-  const actions = header.querySelector(".header-actions");
-  (actions || header).append(button);
+  if (!button.parentElement) {
+    const actions = header.querySelector(".top-row-pills") || header.querySelector(".header-actions");
+    if (header.classList.contains("top-bar")) {
+      header.append(button);
+    } else {
+      (actions || header).append(button);
+    }
+  }
   button.disabled = !("Notification" in window) && !("serviceWorker" in navigator);
 
   button.addEventListener("click", async () => {
@@ -632,25 +641,23 @@ function renderDashboard() {
     if (counts[index] !== undefined) element.textContent = String(counts[index]);
   });
 
-  const sections = document.querySelectorAll("main .section");
-  const noticesSection = sections[0];
-  const schedulesSection = sections[1];
+  const noticesSection = document.querySelector("main .recent-notices") || document.querySelectorAll("main .section")[0];
+  const schedulesSection = document.querySelector("main .upcoming-schedules") || document.querySelectorAll("main .section")[1];
   if (noticesSection) {
-    noticesSection.querySelectorAll(".entry").forEach((entry) => entry.remove());
+    noticesSection.querySelectorAll(".entry, .schedule-row").forEach((entry) => entry.remove());
     for (const notice of data.deathNotices) {
-      noticesSection.insertAdjacentHTML("beforeend", `<div class="entry">
-        <div class="entry-row"><span class="entry-name">${escapeHtml(notice.name)}</span><span class="entry-meta-right">${escapeHtml(notice.date)}</span></div>
-        <div class="entry-sub">Location: ${escapeHtml(notice.location || "TBA")}</div>
-        <div class="entry-body">${escapeHtml(notice.note || "")}</div>
+      noticesSection.insertAdjacentHTML("beforeend", `<div class="schedule-row">
+        <div><div class="schedule-item-title">${escapeHtml(notice.name)}</div><div class="schedule-item-meta">Location: ${escapeHtml(notice.location || "TBA")}</div><div class="entry-body">${escapeHtml(notice.note || "")}</div></div>
+        <span class="schedule-tag">${escapeHtml(notice.date)}</span>
       </div>`);
     }
   }
   if (schedulesSection) {
-    schedulesSection.querySelectorAll(".entry").forEach((entry) => entry.remove());
+    schedulesSection.querySelectorAll(".entry, .schedule-row").forEach((entry) => entry.remove());
     for (const schedule of data.schedules) {
-      schedulesSection.insertAdjacentHTML("beforeend", `<div class="entry">
-        <div class="entry-row"><span class="entry-name">${escapeHtml(schedule.title)}</span><span class="entry-meta-right">${escapeHtml(schedule.type)}</span></div>
-        <div class="entry-sub">${escapeHtml(schedule.date)} at ${escapeHtml(schedule.time)} &middot; ${escapeHtml(schedule.location)}</div>
+      schedulesSection.insertAdjacentHTML("beforeend", `<div class="schedule-row">
+        <div><div class="schedule-item-title">${escapeHtml(schedule.title)}</div><div class="schedule-item-meta">${escapeHtml(schedule.date)} at ${escapeHtml(schedule.time)} &middot; ${escapeHtml(schedule.location)}</div></div>
+        <span class="schedule-tag">${escapeHtml(schedule.type)}</span>
       </div>`);
     }
   }
