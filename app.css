@@ -451,3 +451,482 @@ a:focus-visible {
     transition: none;
   }
 }
+
+/* Reference-inspired mobile application layout */
+html,
+body {
+  min-width: 320px;
+  background: #050505 !important;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+}
+
+body,
+body * {
+  scrollbar-width: thin;
+  scrollbar-color: #27304a #050505;
+}
+
+.sidebar {
+  width: 106px !important;
+  min-height: 100vh;
+  padding: 26px 0 18px !important;
+  gap: 18px !important;
+  border-right: 0 !important;
+  background: #2128ad !important;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  z-index: 20;
+}
+
+.brand-icon {
+  width: 50px !important;
+  height: 50px !important;
+  margin: 0 0 12px !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.brand-icon svg {
+  width: 42px !important;
+  height: 42px !important;
+  stroke-width: 1.9 !important;
+}
+
+.nav-link {
+  width: 64px !important;
+  height: 64px !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+.nav-link svg {
+  width: 34px !important;
+  height: 34px !important;
+  stroke-width: 1.8 !important;
+}
+
+.nav-link.active {
+  background: #050505 !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.32) !important;
+}
+
+.main {
+  width: calc(100% - 106px);
+  min-height: 100vh;
+  padding: 38px 40px 48px !important;
+  background: #050505 !important;
+}
+
+.header {
+  min-height: 90px;
+  margin: 0 0 36px !important;
+  align-items: flex-start !important;
+  position: relative;
+  padding-right: 2px;
+}
+
+.header h1 {
+  margin: 0 !important;
+  font-size: 34px !important;
+  line-height: 1.12;
+  font-weight: 750 !important;
+  letter-spacing: -0.02em;
+  color: #fff !important;
+}
+
+.header-actions {
+  max-width: 420px;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.header-actions .role-pill,
+.header-actions .logout-button,
+.header-actions .push-toggle,
+.header-actions > .role-pill {
+  min-height: 48px;
+  height: 48px;
+  padding: 0 20px !important;
+  border: 1.5px solid #687391 !important;
+  border-radius: 999px !important;
+  background: #060606 !important;
+  color: #bdc4d6 !important;
+  font-size: 16px !important;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.header-actions .push-toggle {
+  position: absolute;
+  right: 0;
+  top: 58px;
+}
+
+.metrics {
+  grid-template-columns: 1fr !important;
+  gap: 26px !important;
+  margin: 0 0 34px !important;
+}
+
+.metric-box {
+  min-height: 158px;
+  padding: 30px 32px 24px !important;
+  border: 1.5px solid #687391 !important;
+  border-radius: 16px !important;
+  background: #050505 !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.metric-label {
+  margin: 0 0 18px !important;
+  font-size: 18px !important;
+  line-height: 1;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em !important;
+  color: #bdc4d6 !important;
+}
+
+.metric-number {
+  font-size: 36px !important;
+  line-height: 1;
+  font-weight: 800 !important;
+  color: #fff !important;
+}
+
+.section,
+.notifications-card,
+.members-section,
+.download-wrapper,
+.schedules-section {
+  background: #050505 !important;
+}
+
+.section {
+  margin-bottom: 34px !important;
+}
+
+.section-head {
+  min-height: 42px;
+  margin-bottom: 16px !important;
+  border: 0 !important;
+}
+
+.section-head h2,
+.schedules-section h2,
+.notifications-card h2,
+.members-section h2 {
+  font-size: 24px !important;
+  font-weight: 750 !important;
+  color: #fff !important;
+}
+
+.btn-report,
+.calendar-link,
+.btn-mark-read,
+.btn-primary,
+.btn-pink,
+.action-btn {
+  min-height: 44px;
+  border: 0 !important;
+  border-radius: 4px !important;
+  background: transparent !important;
+  color: #bdc4d6 !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+}
+
+.entry {
+  min-height: 64px;
+  margin: 0 0 14px !important;
+  padding: 12px 0;
+  border-top: 1px solid #171d2a;
+  border-bottom: 0;
+}
+
+.entry-name,
+.schedule-title,
+.member-name {
+  font-size: 22px !important;
+  font-weight: 750 !important;
+  color: #fff !important;
+}
+
+.entry-sub,
+.entry-meta-right,
+.entry-body,
+.calendar-link,
+.empty-state {
+  color: #b7bdcc !important;
+  font-size: 16px !important;
+}
+
+.calendar-nav {
+  height: 72px;
+  margin: 0 0 22px !important;
+  align-items: center;
+}
+
+.btn-month {
+  min-width: 132px;
+  min-height: 64px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #687391 !important;
+  border-radius: 12px !important;
+  background: #050505 !important;
+  color: #bdc4d6 !important;
+  font-size: 18px !important;
+  font-weight: 750 !important;
+}
+
+.month-title {
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  color: #fff !important;
+}
+
+.calendar-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  margin: 0 0 40px !important;
+  background: #050505 !important;
+}
+
+.day-header {
+  height: 74px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 18px 0 0 !important;
+  color: #fff !important;
+  font-size: 17px !important;
+  font-weight: 750 !important;
+  border: 0 !important;
+  background: #050505 !important;
+}
+
+.day-cell {
+  min-height: 106px;
+  height: 106px;
+  padding: 12px 8px !important;
+  border: 0 !important;
+  border-top: 1px solid #171d2a;
+  border-radius: 0 !important;
+  background: #050505 !important;
+  align-items: flex-start;
+  position: relative;
+}
+
+.day-number {
+  color: #fff !important;
+  font-size: 18px !important;
+  font-weight: 750 !important;
+}
+
+.event-pill {
+  width: 100%;
+  margin-top: 4px;
+  padding: 5px 4px;
+  border-radius: 4px;
+  background: #050505 !important;
+  color: #fff !important;
+  border: 0;
+  text-align: center;
+  font-size: 13px !important;
+}
+
+.schedule-row,
+.member-item,
+.content-card,
+.notifications-card {
+  border: 1.5px solid #687391 !important;
+  border-radius: 12px !important;
+  background: #050505 !important;
+}
+
+.schedule-row {
+  padding: 18px 20px !important;
+}
+
+.content-card {
+  padding: 22px 24px !important;
+  margin: 14px 0 !important;
+  color: #fff !important;
+}
+
+.content-card p,
+.content-card-heading,
+.content-card-heading strong,
+.content-card-heading span {
+  color: #fff !important;
+  font-size: 16px !important;
+}
+
+input,
+select,
+textarea {
+  border: 1.5px solid #687391 !important;
+  border-radius: 8px !important;
+  background: #050505 !important;
+  color: #fff !important;
+  min-height: 48px;
+  font-size: 16px !important;
+}
+
+.auth-card {
+  border: 1.5px solid #687391 !important;
+  border-radius: 16px !important;
+  background: #050505 !important;
+}
+
+.auth-card h1 {
+  color: #fff !important;
+  font-size: 28px;
+}
+
+.auth-card button[type="submit"] {
+  min-height: 50px;
+  border: 1.5px solid #687391 !important;
+  background: #050505 !important;
+  color: #fff !important;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .main {
+    padding: 38px 38px 48px !important;
+  }
+
+  .header {
+    min-height: 160px;
+  }
+
+  .header-actions {
+    max-width: 300px;
+  }
+
+  .header-actions .role-pill,
+  .header-actions .logout-button,
+  .header-actions .push-toggle {
+    min-height: 42px;
+    height: 42px;
+    padding: 0 14px !important;
+    font-size: 14px !important;
+  }
+
+  .header-actions .push-toggle {
+    top: 54px;
+  }
+}
+
+@media (max-width: 640px) {
+  .sidebar {
+    width: 82px !important;
+  }
+
+  .main {
+    width: calc(100% - 82px);
+    padding: 28px 18px 40px !important;
+  }
+
+  .brand-icon {
+    width: 42px !important;
+    height: 42px !important;
+  }
+
+  .nav-link {
+    width: 54px !important;
+    height: 54px !important;
+  }
+
+  .nav-link svg {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .header {
+    min-height: 150px;
+  }
+
+  .header h1 {
+    font-size: 28px !important;
+  }
+
+  .header-actions {
+    max-width: 220px;
+  }
+
+  .header-actions .role-pill,
+  .header-actions .logout-button {
+    min-height: 38px;
+    height: 38px;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+  }
+
+  .header-actions .push-toggle {
+    min-height: 38px;
+    height: 38px;
+    top: 50px;
+    font-size: 12px !important;
+  }
+
+  .metric-box {
+    min-height: 128px;
+    padding: 24px 22px 20px !important;
+  }
+
+  .metric-label {
+    font-size: 15px !important;
+  }
+
+  .metric-number {
+    font-size: 30px !important;
+  }
+
+  .section-head h2,
+  .schedules-section h2,
+  .notifications-card h2,
+  .members-section h2 {
+    font-size: 20px !important;
+  }
+
+  .btn-month {
+    min-width: 92px;
+    min-height: 52px;
+    font-size: 14px !important;
+  }
+
+  .month-title {
+    font-size: 18px !important;
+  }
+
+  .day-header {
+    height: 58px;
+    font-size: 14px !important;
+  }
+
+  .day-cell {
+    min-height: 82px;
+    height: 82px;
+  }
+
+  .day-number {
+    font-size: 15px !important;
+  }
+}
