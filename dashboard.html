@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard - DMS</title>
-  <link rel="stylesheet" href="app.css?v=17" />
+  <link rel="stylesheet" href="app.css?v=18" />
   <style>
     /* Gibalikbalik ang default nga box sizing aron parehas ang width sa tanan nga elemento. */
     * {
@@ -221,69 +221,61 @@
 </head>
 <body>
 
-  <!-- Side navigation: naghatag og link ngadto sa tanan nga DMS page. -->
   <aside class="sidebar">
-    <!-- Brand logo sa taas: coffin/cross icon. -->
-    <div class="brand-icon">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="8 2 16 2 19 9 15 22 9 22 5 9 8 2"></polygon>
-        <line x1="12" y1="6" x2="12" y2="14"></line>
-        <line x1="9" y1="9" x2="15" y2="9"></line>
+    <div class="brand-icon" aria-label="Dayong Logo">
+      <svg width="24" height="30" viewBox="0 0 24 30" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round">
+        <polygon points="8,2 16,2 20,10 16,28 8,28 4,10" />
+        <line x1="12" y1="7" x2="12" y2="17" />
+        <line x1="9" y1="10.5" x2="15" y2="10.5" />
       </svg>
     </div>
 
-    <!-- Dashboard link; kini ang aktibong page. -->
-    <a href="dashboard.html" class="nav-link active" aria-label="Dashboard">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+    <a href="dashboard.html" class="nav-link active" title="Dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1" />
+        <rect x="14" y="3" width="7" height="7" rx="1" />
+        <rect x="14" y="14" width="7" height="7" rx="1" />
+        <rect x="3" y="14" width="7" height="7" rx="1" />
       </svg>
     </a>
 
-    <!-- Announcements link: bag-o nga notice ug updates. -->
-    <a href="announcements.html" class="nav-link" aria-label="Announcements">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+    <a href="announcements.html" class="nav-link" title="Announcements">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
       </svg>
     </a>
 
-    <!-- Calendar link: schedule ug petsa sa mga event. -->
-    <a href="calendar.html" class="nav-link" aria-label="Calendar">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-        <line x1="16" y1="2" x2="16" y2="6"></line>
-        <line x1="8" y1="2" x2="8" y2="6"></line>
-        <line x1="3" y1="10" x2="21" y2="10"></line>
+    <a href="calendar.html" class="nav-link" title="Calendar">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <line x1="16" y1="2" x2="16" y2="6" />
+        <line x1="8" y1="2" x2="8" y2="6" />
+        <line x1="3" y1="10" x2="21" y2="10" />
       </svg>
     </a>
 
-    <!-- Notifications link: alert ug message sa account. -->
-    <a href="notifications.html" class="nav-link" aria-label="Notifications">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+    <a href="notifications.html" class="nav-link" title="Notifications">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="4" width="20" height="16" rx="2" />
+        <polyline points="22,6 12,13 2,6" />
       </svg>
     </a>
 
-    <!-- Members link: tanang rehistradong account. -->
-    <a href="members.html" class="nav-link" aria-label="Members">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-        <circle cx="9" cy="7" r="4"></circle>
-        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
-        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+    <a href="members.html" class="nav-link" title="Members">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
       </svg>
     </a>
 
-    <!-- Download link: APK ug app installation page. -->
-    <a href="download.html" class="nav-link" aria-label="Download">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-        <polyline points="7 10 12 15 17 10"></polyline>
-        <line x1="12" y1="15" x2="12" y2="3"></line>
+    <a href="download.html" class="nav-link" title="Download App">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
       </svg>
     </a>
   </aside>
@@ -363,6 +355,6 @@
   <!-- Supabase project configuration. -->
   <script src="supabase-config.js"></script>
   <!-- Main app logic: authentication, API, rendering, ug alerts. -->
-  <script type="module" src="app.js?v=16"></script>
+  <script type="module" src="app.js?v=18"></script>
 </body>
 </html>

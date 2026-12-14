@@ -930,3 +930,95 @@ textarea {
     font-size: 15px !important;
   }
 }
+
+/* Reset */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: #000000;
+  color: #ffffff;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Fixed Left Sidebar */
+.sidebar {
+  width: 60px !important;
+  min-width: 60px !important;
+  max-width: 60px !important;
+  background-color: #0000ff !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 0 !important;
+  gap: 14px !important;
+  flex-shrink: 0;
+  overflow: hidden;
+  height: 100vh !important;
+  position: sticky;
+  top: 0;
+}
+
+/* Coffin Brand Logo */
+.brand-icon {
+  width: 38px !important;
+  height: 38px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px !important;
+  flex-shrink: 0;
+  background: transparent;
+  border: 0;
+}
+
+/* Uniform Black Rounded Icon Badges */
+.nav-link,
+.nav-link.active {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  max-width: 38px !important;
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-radius: 10px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.nav-link svg,
+.nav-link i {
+  width: 18px !important;
+  height: 18px !important;
+  stroke: #ffffff !important;
+  color: #ffffff !important;
+  flex-shrink: 0;
+  stroke-width: 2;
+}
+
+/* Subtle highlight for active page without changing box width/shape */
+.nav-link.active {
+  box-shadow: 0 0 0 1.5px #ffffff;
+}
+
+/* Main Content Area */
+.main {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  padding: 18px 16px 32px;
+  background-color: #000000;
+}
