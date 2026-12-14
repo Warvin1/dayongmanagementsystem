@@ -327,7 +327,6 @@ html {
   animation: item-enter 260ms ease-out both;
 }
 
-.nav-link,
 .action-btn,
 .btn-primary,
 .btn-pink,
@@ -351,7 +350,6 @@ textarea {
 }
 
 /* Pressed state: gamay nga scale animation sa mga clickable controls. */
-.nav-link:active,
 .action-btn:active,
 .btn-primary:active,
 .btn-pink:active,
@@ -364,7 +362,6 @@ button:active {
   transform: scale(0.97);
 }
 
-.nav-link:hover,
 .action-btn:hover,
 .btn-primary:hover,
 .btn-pink:hover,
@@ -1015,6 +1012,15 @@ body {
   color: #ffffff !important;
   flex-shrink: 0;
   stroke-width: 2;
+}
+
+.nav-link,
+.nav-link:hover,
+.nav-link:active,
+.nav-link:focus {
+  transform: none !important;
+  transition: none !important;
+  box-shadow: none !important;
 }
 
 /* Main Content Area */

@@ -71,6 +71,14 @@ function injectSharedLayoutStyles() {
       stroke: #ffffff !important;
       stroke-width: 2 !important;
     }
+    .nav-link,
+    .nav-link:hover,
+    .nav-link:active,
+    .nav-link:focus {
+      transform: none !important;
+      transition: none !important;
+      box-shadow: none !important;
+    }
     .main {
       width: auto !important;
       min-width: 0 !important;
